@@ -1,4 +1,3 @@
-- [Home](https://github.com/noetl/noetl/wiki)
 - [NoETL](https://github.com/noetl/noetl/wiki/NoETL)
 - [JSON Configuration File](https://github.com/noetl/noetl/wiki/JSON-Configuration-File)
 - [NoETL Log Files](https://github.com/noetl/noetl/wiki/NoETL-Log-Files)

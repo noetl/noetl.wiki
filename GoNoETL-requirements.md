@@ -1,3 +1,3 @@
-UI
-core
-agents
+# - UI
+# - core
+# - agents

@@ -7,3 +7,4 @@ Welcome to the noetl wiki!
 - [Functions](https://github.com/noetl/noetl/wiki/Functions)
 
 [GoNoEtl active development pages](https://github.com/noetl/noetl/wiki/GoNoEtl) 
+- [JVM Requirements](https://github.com/noetl/noetl/wiki/JVM-Requirements)

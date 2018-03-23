@@ -6,8 +6,14 @@
 * * * * * INSTRUCTIONS
 * * * * * * ARGUMENTS
 
+* [Java exec - execute system processes with Java ProcessBuilder and Process (part 1)](https://alvinalexander.com/java/java-exec-processbuilder-process-1)
+* [How to run shell commands from the Scala REPL](https://github.com/noetl/noetl/wiki/JVM-Requirements/_edit)
+
+
 * [Scala and Golang comparison](https://www.cs.colorado.edu/~kena/classes/5828/s12/presentation-materials/smithbrentgibsonleon.pdf)
 * [How are Akka actors different from Go channels? How are two related to each other?](https://www.quora.com/How-are-Akka-actors-different-from-Go-channels-How-are-two-related-to-each-other)
 * [akka or similar alternative for golang to support distributed concurrency?
 ](https://stackoverflow.com/questions/21494157/akka-or-similar-alternative-for-golang-to-support-distributed-concurrency?utm_medium=organic&utm_source=google_rich_qa&utm_campaign=google_rich_qa)
 * [Proto Actor - Ultra fast distributed actors for Go, C# and Java/Kotlin http://proto.actor](https://github.com/AsynkronIT/protoactor-go)
+* [nats.io](https://nats.io/download/)
+* []()

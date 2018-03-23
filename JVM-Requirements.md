@@ -9,6 +9,7 @@
 * [Can Azure Logic App be a workflow engine for a workflow module in a cloud service?
 ](https://stackoverflow.com/questions/42746658/can-azure-logic-app-be-a-workflow-engine-for-a-workflow-module-in-a-cloud-servic?utm_medium=organic&utm_source=google_rich_qa&utm_campaign=google_rich_qa)
 * [What is Azure Logic Apps?](https://docs.microsoft.com/en-us/azure/logic-apps/logic-apps-overview)
+* [Quickstart: Build your first logic app workflow - Azure portal](https://docs.microsoft.com/en-us/azure/logic-apps/quickstart-create-first-logic-app-workflow)
 * [Microsoft flow](https://flow.microsoft.com/en-us/)
 * [Azure Logic Apps Documentation](https://docs.microsoft.com/en-us/azure/logic-apps/)
 * [Common scenarios, examples, tutorials, and walkthroughs for Azure Logic Apps](https://docs.microsoft.com/en-us/azure/logic-apps/logic-apps-examples-and-scenarios)

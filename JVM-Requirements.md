@@ -5,7 +5,11 @@
 * * * * ACTIONS
 * * * * * INSTRUCTIONS
 * * * * * * ARGUMENTS
+# Azure
+* [Can Azure Logic App be a workflow engine for a workflow module in a cloud service?
+](https://stackoverflow.com/questions/42746658/can-azure-logic-app-be-a-workflow-engine-for-a-workflow-module-in-a-cloud-servic?utm_medium=organic&utm_source=google_rich_qa&utm_campaign=google_rich_qa)
 
+# Scala related materials
 * [Java exec - execute system processes with Java ProcessBuilder and Process (part 1)](https://alvinalexander.com/java/java-exec-processbuilder-process-1)
 * [How to run shell commands from the Scala REPL](https://github.com/noetl/noetl/wiki/JVM-Requirements/_edit)
 * [How to execute multiple tasks parallelly?](https://stackoverflow.com/questions/38712242/how-to-execute-multiple-tasks-parallellly?utm_medium=organic&utm_source=google_rich_qa&utm_campaign=google_rich_qa)

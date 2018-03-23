@@ -11,6 +11,7 @@
 * [What is Azure Logic Apps?](https://docs.microsoft.com/en-us/azure/logic-apps/logic-apps-overview)
 * [Quickstart: Build your first logic app workflow - Azure portal](https://docs.microsoft.com/en-us/azure/logic-apps/quickstart-create-first-logic-app-workflow)
 * [Workflow Definition Language schema for Azure Logic Apps](https://docs.microsoft.com/en-us/azure/logic-apps/logic-apps-workflow-definition-language)
+* [Create or join parallel branches in your logic app](https://docs.microsoft.com/en-us/azure/logic-apps/logic-apps-control-flow-branches)
 * [Microsoft flow](https://flow.microsoft.com/en-us/)
 * [Azure Logic Apps Documentation](https://docs.microsoft.com/en-us/azure/logic-apps/)
 * [Common scenarios, examples, tutorials, and walkthroughs for Azure Logic Apps](https://docs.microsoft.com/en-us/azure/logic-apps/logic-apps-examples-and-scenarios)

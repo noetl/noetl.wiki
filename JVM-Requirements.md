@@ -12,6 +12,7 @@
 * [Scala concurency](https://twitter.github.io/scala_school/concurrency.html)
 * [Scala for-comprehension with concurrently running futures](http://buransky.com/scala/scala-for-comprehension-with-concurrently-running-futures/)
 * [Parallel Computing with Scala](https://jobs.zalando.com/tech/blog/parallel-computing-with-scala/?gh_src=4n3gxh1)
+* [Operator Overloading In Scala](https://www.slideshare.net/joeygibson/operator-overloading-in-scala-2923973)
 
 # Scala - Go
 

@@ -8,6 +8,12 @@
 # Azure
 * [Can Azure Logic App be a workflow engine for a workflow module in a cloud service?
 ](https://stackoverflow.com/questions/42746658/can-azure-logic-app-be-a-workflow-engine-for-a-workflow-module-in-a-cloud-servic?utm_medium=organic&utm_source=google_rich_qa&utm_campaign=google_rich_qa)
+* [What is Azure Logic Apps?](https://docs.microsoft.com/en-us/azure/logic-apps/logic-apps-overview)
+* [Microsoft flow](https://flow.microsoft.com/en-us/)
+* [Azure Logic Apps Documentation](https://docs.microsoft.com/en-us/azure/logic-apps/)
+* [Common scenarios, examples, tutorials, and walkthroughs for Azure Logic Apps](https://docs.microsoft.com/en-us/azure/logic-apps/logic-apps-examples-and-scenarios)
+* [Parsing JSON in Azure Logic App](https://stackoverflow.com/questions/32380905/parsing-json-in-azure-logic-app)
+* [Azure docs md](https://github.com/MicrosoftDocs/azure-docs/blob/master/articles/logic-apps/logic-apps-content-type.md)
 
 # Scala related materials
 * [Java exec - execute system processes with Java ProcessBuilder and Process (part 1)](https://alvinalexander.com/java/java-exec-processbuilder-process-1)

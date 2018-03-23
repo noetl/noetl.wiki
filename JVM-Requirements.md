@@ -14,6 +14,8 @@
 * [Common scenarios, examples, tutorials, and walkthroughs for Azure Logic Apps](https://docs.microsoft.com/en-us/azure/logic-apps/logic-apps-examples-and-scenarios)
 * [Parsing JSON in Azure Logic App](https://stackoverflow.com/questions/32380905/parsing-json-in-azure-logic-app)
 * [Azure docs md](https://github.com/MicrosoftDocs/azure-docs/blob/master/articles/logic-apps/logic-apps-content-type.md)
+* [Transforming JSON Objects in Logic Apps](https://blog.mexia.com.au/transforming-json-objects-in-logic-apps)
+* [Creating a JSON-Friendly Azure Logic App That Interacts with Functions, DocumentDB and Service Bus](https://seroter.wordpress.com/2017/02/21/creating-a-json-friendly-azure-logic-app-that-interacts-with-functions-documentdb-and-service-bus/)
 
 # Scala related materials
 * [Java exec - execute system processes with Java ProcessBuilder and Process (part 1)](https://alvinalexander.com/java/java-exec-processbuilder-process-1)

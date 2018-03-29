@@ -7,7 +7,7 @@
 N.B. 
   comments might be specified as  symbols "#"" or "//". 
   [HACON](https://github.com/lightbend/config/blob/master/HOCON.md) notation is used for the example below.
-  [Typesafe Config](https://lightbend.github.io/config/) Configuration library for JVM languages is used yo handle the files.
+  [Typesafe Config](https://lightbend.github.io/config/) Configuration library for JVM languages is used to handle the files.
 
   We may develop some kind of lightweght Document Oriented Database to store configuration files. Some example of python implementation of lightweight DB [TinyDB](http://tinydb.readthedocs.io/en/latest/intro.html), [gtihub repo for TinyDB](https://github.com/msiemens/tinydb). Otherwise we may keep configs just in the local folders.
 

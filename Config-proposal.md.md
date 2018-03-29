@@ -47,14 +47,14 @@ LOGGING.FILE.DIR = ${ENV.OS.TEMP.DIR}
 # The first "ACTION" is named "start" by naming convention, to define a starting point of an order of ACTIONS to be executed in pasticular workflow.   
 ACTIONS.start.DESCRIPTION = "start: processing for ${PROJECT.NAME} is started"  
 ACTIONS.start.NEXT.SUCCESS = ["task1"]                      // the brackets mean that list of next ACTIONS to be forked should be listed. If one action is specified, the only one action will be executed without any fork.
-ACTIONS.start.NEXT.FAILURE = ["terminate"]                       // the link to the ACTION that have to be executed in case of failure. "terminate" will be used to stop all nested workflows as well.
+ACTIONS.start.NEXT.FAILURE = ["exit"]                       // the link to the ACTION that have to be executed in case of failure. "terminate" will be used to stop all nested workflows as well.
 ```
 
 
 
 example of config file called at starting of JOB.ID = "workflow1":  /tmp/workflow1/task1.cfg
 N.B. All root variables will be inherit from the ancestor (MASTER) workflow. No need to specify it again.
-
+```
 JOB.ID = "task1"
 JOB.CFG.DIR = "/tmp/"${JOB.ID}      
 JOB.CFG.STG = ${JOB.CFG.DIR}"/stg" 
@@ -89,3 +89,4 @@ ACTIONS.step2.CALL.REPEAT.RANGE.INCREMENT = "1M"            // One month
 ACTIONS.step2.CALL.REPEAT.RANGE.DATATYPE = "date"       
 ACTIONS.step2.CALL.REPEAT.RANGE.FORMAT = "%Y-%m-%d"         // Year - Month - Day
 ACTIONS.step2.CALL.EXEC.CMD = [["echo \"Cursor [%Y%m]\" > ${ENV.PROJECT.ROOT.DIR}/[%Y%m].test"]]
+```

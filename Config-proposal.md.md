@@ -16,12 +16,13 @@ N.B.
 example:  /tmp/workflow1/job1.cfg
 
 \# Internal parameters to identify workflow and inheritance, if exist. JOB.ID should be unique across all workflows.
+```
 JOB.ID = "workflow1"
 JOB.CFG.DIR = "/tmp/"${JOB.ID}      // path th the configuration folder if there is no database defined
 JOB.CFG.STG = ${JOB.CFG.DIR}"/stg"  // staging folder for configuration file
 JOB.CFG.FILE = "job1.cfg" 
 JOB.CFG.MASTER.ID = ""              // if  JOB.CFG.MASTER.ID is empty of even not defined, that means this is a root/main JOB. like a Java main method to start the program. Let's call it a "driver" job.  
-
+```
 
 # Environemt variables
 ENV.OS.HOST = "localhost"

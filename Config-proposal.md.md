@@ -13,17 +13,17 @@ N.B.
 
 
 
-example:  /tmp/workflow1/job1.cfg
+Config example:  `/tmp/workflow1/job1.cfg`
 
 ```
-# Internal parameters to identify workflow and inheritance, if exist. JOB.ID should be unique across all workflows.
+# Internal parameters to identify workflow and inheritance, if exist. 
+# JOB.ID should be unique across all workflows.
 
 JOB.ID = "workflow1"
 JOB.CFG.DIR = "/tmp/"${JOB.ID}      // path th the configuration folder if there is no database defined
 JOB.CFG.STG = ${JOB.CFG.DIR}"/stg"  // staging folder for configuration file
 JOB.CFG.FILE = "job1.cfg" 
 JOB.CFG.MASTER.ID = ""              // if  JOB.CFG.MASTER.ID is empty of even not defined, that means this is a root/main JOB. like a Java main method to start the program. Let's call it a "driver" job.  
-```
 
 # Environemt variables
 ENV.OS.HOST = "localhost"
@@ -48,7 +48,7 @@ LOGGING.FILE.DIR = ${ENV.OS.TEMP.DIR}
 ACTIONS.start.DESCRIPTION = "start: processing for ${PROJECT.NAME} is started"  
 ACTIONS.start.NEXT.SUCCESS = ["task1"]                      // the brackets mean that list of next ACTIONS to be forked should be listed. If one action is specified, the only one action will be executed without any fork.
 ACTIONS.start.NEXT.FAILURE = ["terminate"]                       // the link to the ACTION that have to be executed in case of failure. "terminate" will be used to stop all nested workflows as well.
-
+```
 
 
 

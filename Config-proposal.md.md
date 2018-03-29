@@ -4,8 +4,7 @@
 4. Any variables might be defined in the root level of the configuration file, any properties can be specified at the actual "ACTION"'s level.
 
 
-N.B. 
-  comments might be specified as  symbol "#" or "//". 
+* N.B.  comments might be specified as  symbol "#" or "//". 
   [HACON](https://github.com/lightbend/config/blob/master/HOCON.md) notation is used for the example below.
   [Typesafe Config](https://lightbend.github.io/config/) Configuration library for JVM languages is used to handle the files.
 
@@ -53,7 +52,8 @@ ACTIONS.start.NEXT.FAILURE = ["exit"]                       // the link to the A
 
 
 example of config file called at starting of JOB.ID = "workflow1":  /tmp/workflow1/task1.cfg
-N.B. All root variables will be inherit from the ancestor (MASTER) workflow. No need to specify it again.
+
+* N.B. All root variables will be inherit from the ancestor (MASTER) workflow. No need to specify it again.
 ```
 JOB.ID = "task1"
 JOB.CFG.DIR = "/tmp/"${JOB.ID}      

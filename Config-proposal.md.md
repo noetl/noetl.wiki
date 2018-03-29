@@ -51,7 +51,7 @@ ACTIONS.start.NEXT.FAILURE = ["exit"]                       // the link to the A
 
 
 
-example of config file called at starting of JOB.ID = "workflow1":  /tmp/workflow1/task1.cfg
+example of config file called at starting of JOB.ID = "workflow1":  `/tmp/workflow1/task1.cfg`
 
 * N.B. All root variables will be inherit from the ancestor (MASTER) workflow. No need to specify it again.
 ```

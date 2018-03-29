@@ -15,8 +15,8 @@ N.B.
 
 example:  /tmp/workflow1/job1.cfg
 
-\# Internal parameters to identify workflow and inheritance, if exist. JOB.ID should be unique across all workflows.
-```
+```# Internal parameters to identify workflow and inheritance, if exist. JOB.ID should be unique across all workflows.
+
 JOB.ID = "workflow1"
 JOB.CFG.DIR = "/tmp/"${JOB.ID}      // path th the configuration folder if there is no database defined
 JOB.CFG.STG = ${JOB.CFG.DIR}"/stg"  // staging folder for configuration file

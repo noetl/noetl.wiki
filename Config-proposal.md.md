@@ -1,5 +1,5 @@
 1. The configuration file must have a root key "ACTIONS".
-2. "ACTIONS" may be mean "workflow" (job) or "branch". 
+2. "ACTIONS" may mean a "workflow" (job) or a "branch". 
 3. Each sub "branch" or sub "workflow" should be stored in the separate file. As an analogy we can refer to Java classes where each class have to be defined in the single separate file.
 4. Any variables might be defined in the root level of the configuration file, any properties can be specified at the actual "ACTION"'s level.
 

@@ -91,4 +91,4 @@ ACTIONS.step2.CALL.REPEAT.RANGE.FORMAT = "%Y-%m-%d"         // Year - Month - Da
 ACTIONS.step2.CALL.EXEC.CMD = [["echo \"Cursor [%Y%m]\" > ${ENV.PROJECT.ROOT.DIR}/[%Y%m].test"]]
 ```
 
-![Overview](https://photos.app.goo.gl/MX9tPo2JMt0eFuwB3)
+[Overview]: https://photos.app.goo.gl/MX9tPo2JMt0eFuwB3 "Overview Picture"

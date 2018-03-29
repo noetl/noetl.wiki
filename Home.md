@@ -8,3 +8,4 @@ Welcome to the noetl wiki!
 
 [GoNoEtl active development pages](https://github.com/noetl/noetl/wiki/GoNoEtl) 
 - [JVM Requirements](https://github.com/noetl/noetl/wiki/JVM-Requirements)
+- [Config proposal](https://github.com/noetl/noetl/wiki/Config-proposal.md)

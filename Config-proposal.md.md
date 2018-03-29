@@ -1,4 +1,3 @@
-[Example]: https://photos.app.goo.gl/MX9tPo2JMt0eFuwB3
 1. The configuration file must have a root key "ACTIONS".
 2. "ACTIONS" may mean a "workflow" (job) or a "branch". 
 3. Each sub "branch" or sub "workflow" should be stored in the separate file. As an analogy we can refer to Java classes where each class have to be defined in the single separate file.
@@ -91,3 +90,5 @@ ACTIONS.step2.CALL.REPEAT.RANGE.DATATYPE = "date"
 ACTIONS.step2.CALL.REPEAT.RANGE.FORMAT = "%Y-%m-%d"         // Year - Month - Day
 ACTIONS.step2.CALL.EXEC.CMD = [["echo \"Cursor [%Y%m]\" > ${ENV.PROJECT.ROOT.DIR}/[%Y%m].test"]]
 ```
+
+![Overview](https://photos.app.goo.gl/MX9tPo2JMt0eFuwB3)

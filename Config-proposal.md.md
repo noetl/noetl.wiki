@@ -5,7 +5,7 @@
 
 
 N.B. 
-  comments might be specified as  symbols "#"" or "//". 
+  comments might be specified as  symbol "#" or "//". 
   [HACON](https://github.com/lightbend/config/blob/master/HOCON.md) notation is used for the example below.
   [Typesafe Config](https://lightbend.github.io/config/) Configuration library for JVM languages is used to handle the files.
 

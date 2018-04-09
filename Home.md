@@ -1,10 +1,10 @@
-# Welcome to the noetl wiki!
+# Welcome to the NoETL wiki!
 
-**NoETL** is framework to manage, automate and execute predefined processes in the distributed environment and can be run in parallel.
+**NoETL** is a framework to manage, automate and execute predefined processes in the distributed environment that could be run in parallel.
 
-Architecture of NoETL supports two main verticals of __DevOps__ and __Data Analytics__ routines - **Infrastructure** and **Data Processing**. 
+Architecture of NoETL actively supports two main verticals of __DevOps__ and __Data Analytics__ routines - **Infrastructure** and **Data Processing**. 
 
-* **Infrastructure** is used to deploy software components like databases (RDBMS,NoSQL), provision VMs in the cloud, install and configure application servers, frameworks and web services.
+* **Infrastructure** is used provision VMs in the cloud, install and configure application servers, frameworks and web services, deploy software components like databases (RDBMS, NoSQL) and so on.
 
 * **Data processing** is used for batch or streaming data pipelines, where NoETL functionality is actively is in use, like submit hadoop/spark application jobs, get from/put to files on sftp, “export to”/”import from” databases, handle complicated logic of the streaming data processing.
 

@@ -6,7 +6,7 @@ Architecture of NoETL actively supports two main verticals of __DevOps__ and __D
 
 * **Infrastructure** is used to provision VMs in the cloud, install and configure application servers, frameworks and web services, deploy software components like databases (RDBMS, NoSQL) and so on.
 
-* **Data processing** is used for batch or streaming data pipelines, where NoETL functionality is actively is in use, like submit hadoop/spark application jobs, get from/put to files on sftp, “export to”/”import from” databases, handle complicated logic of the streaming data processing.
+* **Data processing** is used for batch or streaming data pipelines, where NoETL functionality is in use, like submit hadoop/spark application jobs, get from/put to files on sftp, “export to”/”import from” databases, handle complicated logic of the streaming data processing.
 
 
 # Overview

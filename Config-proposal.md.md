@@ -98,26 +98,28 @@ https://www.elastic.co/guide/en/elasticsearch/reference/current/query-dsl-match-
 exanple 2:
 
 ```
-OS.UNIX.HOME="/tmp"
+OS.UNIX.HOME="/tmp" //  variable to be use for workflow
 
-action.db.host = "localhost"
-action.db.home = ${OS.UNIX.HOME}
-action.db.path = "job1.cfg"
-action.id = job1
-action.type = "workflow"
-action.run.next = ["job1"]
+action.db.host = "localhost"   // database host name
+action.db.home = ${OS.UNIX.HOME} // location for the root folder of config files
+action.id = job1 // uniq id for the level where the config is specified. Should be the same as a config file name.
+action.db.file = ${action.id}".cfg" // the config file name
+action.db.path = ${action.db.home}  // Directory path for current config file. "action.db.home" is for upper level of configuration, otherwise parrent level for nested configs files should be specified. Option 2 - we can leave it empty for the root configs.
+action.db.root = "rootworkflow1". 
+action.run.main = ["job1"]  // entry point for the current workflow, specifies one or more actions to be started from. 
 
 
 actions.job1.description = "workflow to manage files"
 actions.job1.type = "workflow"
 actions.job1.run.when = true
+actions.job1.step1.run.exit.code = 0
 actions.job1.run.next = ["step1","step2"]
 
 actions.step1.description = "create file"
 actions.step1.type = "step"
-actions.step1.run.after = ["job1"]
+actions.step1.run.after.root.actions.job1.run.exit.code = 0
 actions.step1.run.url = ["localhost"]
-actions.step1.run.fun.name = "run-shell"
+actions.step1.run.fun.name = "execShell"
 actions.step1.run.fun.args = ["ls -ltr"]
 actions.step1.run.state = "pending"
 actions.step1.run.exit.code = 0

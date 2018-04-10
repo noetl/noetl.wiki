@@ -118,8 +118,8 @@ actions.job1.run.next = ["step1","step2"]
 
 actions.step1.description = "create file"
 actions.step1.type = "step"
-actions.step1.run.after.root.actions.job1.run.code = 0
-actions.step1.run.after.root.actions.job1.run.state = "succeeded"
+actions.step1.run.after.actions.job1.run.exit.code = 0
+actions.step1.run.after.actions.job1.run.state = "succeeded"
 actions.step1.run.url = ["localhost"]
 actions.step1.run.fun.name = "execShell"
 actions.step1.run.fun.args = ["ls -ltr"]

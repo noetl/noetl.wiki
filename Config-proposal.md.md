@@ -102,7 +102,7 @@ OS.UNIX.HOME="/tmp" //  variable to be use for workflow
 
 action.db.host = "localhost"   // database host name
 action.db.home = ${OS.UNIX.HOME} // location for the root folder of config files
-action.id = job1 // uniq id for the level where the config is specified. Should be the same as a config file name.
+action.id = job1 // unique id for the level where the config is specified. Should be the same as a config file name.
 action.db.file = ${action.id}".cfg" // the config file name
 action.db.path = ${action.db.home}  // Directory path for current config file. "action.db.home" is for upper level of configuration, otherwise parrent level for nested configs files should be specified. Option 2 - we can leave it empty for the root configs.
 action.db.root = "rootworkflow1". 

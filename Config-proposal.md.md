@@ -94,3 +94,33 @@ ACTIONS.step2.CALL.EXEC.CMD = [["echo \"Cursor [%Y%m]\" > ${ENV.PROJECT.ROOT.DIR
 [Overview](https://photos.app.goo.gl/MX9tPo2JMt0eFuwB3)
 
 https://www.elastic.co/guide/en/elasticsearch/reference/current/query-dsl-match-query.html
+
+exanple 2:
+
+```
+OS.UNIX.HOME="/tmp"
+
+action.db.host = "localhost"
+action.db.home = ${OS.UNIX.HOME}
+action.db.path = "job1.cfg"
+action.id = job1
+action.type = "workflow"
+action.run.next = ["job1"]
+
+
+actions.job1.description = "workflow to manage files"
+actions.job1.type = "workflow"
+actions.job1.run.when = true
+actions.job1.run.next = ["step1","step2"]
+
+actions.step1.description = "create file"
+actions.step1.type = "step"
+actions.step1.run.after = ["job1"]
+actions.step1.run.url = ["localhost"]
+actions.step1.run.fun.name = "run-shell"
+actions.step1.run.fun.args = ["ls -ltr"]
+actions.step1.run.state = "pending"
+actions.step1.run.exit.code = 0
+actions.step1.run.message = "waitning for start"
+actions.step1.run.next = ["step3"]
+```

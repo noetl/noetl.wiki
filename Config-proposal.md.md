@@ -95,7 +95,7 @@ ACTIONS.step2.CALL.EXEC.CMD = [["echo \"Cursor [%Y%m]\" > ${ENV.PROJECT.ROOT.DIR
 
 https://www.elastic.co/guide/en/elasticsearch/reference/current/query-dsl-match-query.html
 
-exanple 2:
+example 2:
 
 ```
 OS.UNIX.HOME="/tmp" //  variable to be use for workflow

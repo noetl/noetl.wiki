@@ -112,12 +112,14 @@ action.run.main = ["job1"]  // entry point for the current workflow, specifies o
 actions.job1.description = "workflow to manage files"
 actions.job1.type = "workflow"
 actions.job1.run.when = true
-actions.job1.step1.run.exit.code = 0
+actions.job1.run.exit.code = 0
+actions.job1.run.state = "succeeded"
 actions.job1.run.next = ["step1","step2"]
 
 actions.step1.description = "create file"
 actions.step1.type = "step"
-actions.step1.run.after.root.actions.job1.run.exit.code = 0
+actions.step1.run.after.root.actions.job1.run.code = 0
+actions.step1.run.after.root.actions.job1.run.state = "succeeded"
 actions.step1.run.url = ["localhost"]
 actions.step1.run.fun.name = "execShell"
 actions.step1.run.fun.args = ["ls -ltr"]

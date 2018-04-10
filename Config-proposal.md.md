@@ -128,3 +128,42 @@ actions.step1.run.exit.code = 0
 actions.step1.run.message = "waitning for start"
 actions.step1.run.next = ["step3"]
 ```
+potion 3
+
+test task:
+
+1. action 1 - add record to file, if file does not exists in the specified directory, create a new file. If directory doesn't exists, create a new folder. 
+2. action 2 - move all files in the given folder that have been created before yesterday to archived folder.
+3. action 3 - delete all files in the staging folder that have been archived.
+
+```
+OS.UNIX.HOME="/tmp"
+OS.UNIX.JOB1.RUN=true
+action.db.host = "localhost"
+action.db.home = ${OS.UNIX.HOME}
+action.db.path = ${action.db.home}
+action.db.file = "job1.cfg"
+action.id = job1
+
+actions.job1.description = "workflow to manage files"
+actions.job1.type = "workflow"
+actions.job1.run.when = "OS.UNIX.JOB1.RUN = true"
+actions.job1.run.url.hosts = ["localhost"]
+actions.job1.run.fun.name = "workflow"
+actions.job1.run.fun.args = ["start"]
+actions.job1.run.state = "pending"
+actions.job1.run.exit.code = 0
+actions.job1.run.message = "waitning for start"
+actions.job1.run.next = ["step1","step2"]
+
+actions.step1.description = "create file"
+actions.step1.type = "step"
+actions.step1.run.after = ["job1"]
+actions.step1.run.url = ["localhost"]
+actions.step1.run.fun.name = "run-shell"
+actions.step1.run.fun.args = ["ls -ltr"]
+actions.step1.run.state = "pending"
+actions.step1.run.exit.code = 0
+actions.step1.run.message = "waitning for start"
+actions.step1.run.next = ["step3"]
+```

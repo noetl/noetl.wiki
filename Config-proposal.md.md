@@ -49,11 +49,12 @@ ACTIONS.start.NEXT.SUCCESS = ["task1"]                      // the brackets mean
 ACTIONS.start.NEXT.FAILURE = ["exit"]                       // the link to the ACTION that have to be executed in case of failure. "terminate" will be used to stop all nested workflows as well.
 ```
 
-
-
 example of config file called at starting of JOB.ID = "workflow1":  `/tmp/workflow1/task1.cfg`
 
 * N.B. All root variables will be inherit from the ancestor (MASTER) workflow. No need to specify it again.
+
+# option 1:
+
 ```
 JOB.ID = "task1"
 JOB.CFG.DIR = "/tmp/"${JOB.ID}      
@@ -95,7 +96,7 @@ ACTIONS.step2.CALL.EXEC.CMD = [["echo \"Cursor [%Y%m]\" > ${ENV.PROJECT.ROOT.DIR
 
 https://www.elastic.co/guide/en/elasticsearch/reference/current/query-dsl-match-query.html
 
-example 2:
+# option 2:
 
 ```
 OS.UNIX.HOME="/tmp" //  variable to be use for workflow
@@ -128,7 +129,8 @@ actions.step1.run.exit.code = 0
 actions.step1.run.message = "waitning for start"
 actions.step1.run.next = ["step3"]
 ```
-potion 3
+
+# option 3
 
 test task:
 

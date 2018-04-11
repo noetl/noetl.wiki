@@ -141,6 +141,7 @@ test task:
 ```
 OS.UNIX.HOME="/tmp"
 OS.UNIX.JOB1.RUN=true
+action.db.name = "job1db"
 action.db.host = "localhost"
 action.db.home = ${OS.UNIX.HOME}
 action.db.path = ${action.db.home}

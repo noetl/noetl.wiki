@@ -29,6 +29,10 @@
 * [Parallel Computing with Scala](https://jobs.zalando.com/tech/blog/parallel-computing-with-scala/?gh_src=4n3gxh1)
 * [Operator Overloading In Scala](https://www.slideshare.net/joeygibson/operator-overloading-in-scala-2923973)
 
+# Config handling
+* [PureConfig github repo](https://github.com/pureconfig/pureconfig)
+* [PureConfig documentation](https://pureconfig.github.io/docs/)
+
 # Monix
 * [Introduction to monix tasks](https://www.reddit.com/r/scala/comments/61j94n/introduction_to_monix_tasks/)
 * [FP design a tale of monix](https://speakerdeck.com/alexandru/fp-design-a-tale-of-monix)

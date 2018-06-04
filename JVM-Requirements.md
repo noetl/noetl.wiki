@@ -32,6 +32,7 @@
 # Config handling
 * [PureConfig github repo](https://github.com/pureconfig/pureconfig)
 * [PureConfig documentation](https://pureconfig.github.io/docs/)
+* [Refined Configuration](https://blog.vlovgr.se/posts/2016-12-24-refined-configuration.html)
 
 # Monix
 * [Introduction to monix tasks](https://www.reddit.com/r/scala/comments/61j94n/introduction_to_monix_tasks/)

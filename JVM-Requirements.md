@@ -32,6 +32,7 @@
 # Config handling
 * [PureConfig github repo](https://github.com/pureconfig/pureconfig)
 * [PureConfig documentation](https://pureconfig.github.io/docs/)
+* [Deep dive into PureConfig types in Scala](https://blog.knoldus.com/2017/06/12/deep-dive-into-pureconfig-types-in-scala/)
 * [Refined Configuration](https://blog.vlovgr.se/posts/2016-12-24-refined-configuration.html)
 
 # Monix

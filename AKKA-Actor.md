@@ -1,0 +1,1 @@
+[What's the type of a class inside an object inside a trait](https://stackoverflow.com/questions/30927807/whats-the-type-of-a-class-inside-an-object-inside-a-trait)

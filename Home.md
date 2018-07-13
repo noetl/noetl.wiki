@@ -16,6 +16,7 @@ Architecture of NoETL actively supports two main verticals of __DevOps__ and __D
 - [User Interface Layout](https://github.com/noetl/noetl/wiki/User-Interface-Layout)
 - [Functions](https://github.com/noetl/noetl/wiki/Functions)
 - [AKKA Actor](https://github.com/noetl/noetl/wiki/AKKA-Actor)
+- [Proto Actor Go](https://github.com/noetl/noetl/wiki/Proto-Actor)
 
 [GoNoEtl active development pages](https://github.com/noetl/noetl/wiki/GoNoEtl) 
 - [JVM Requirements](https://github.com/noetl/noetl/wiki/JVM-Requirements)

@@ -11,3 +11,4 @@
 - [Akka in Action](https://livebook.manning.com/#!/book/akka-in-action/chapter-1/1)
 - [Designing Reactive Systems With The Actor Model](https://www.lightbend.com/blog/designing-reactive-systems-with-the-actor-model-free-oreilly-book-by-hugh-mckee)
 - [Applied Akka Patterns](http://shop.oreilly.com/product/0636920043577.do)
+- [Chapter 4. Good Actor Design](https://www.safaribooksonline.com/library/view/applied-akka-patterns/9781491934876/ch04.html)

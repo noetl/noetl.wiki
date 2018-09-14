@@ -3,7 +3,7 @@ One configuration file is equal to one Workflow. Workflow's alias is a JOB. Only
 2. Any variables might be defined in the root level of the configuration file, any properties can be specified at the actual WORKFLOW level.
 3. Workflow contains a list of ACTIONS. ACTIONS can be execute sequentially or in parallel. Alias for ACTION is TASK or STEP. ACTION can have a set of ARGUMENTS. 
 4. Each ACTION has a list of COMMANDS. COMMANDS can be execute sequentially or in parallel. Alias for COMMANDS is a CALL. Each COMMAND can have a set of ARGUMENTS.   
-5. Etcd distributed key value storage is used for configuration files.
+5. Etcd distributed key value storage is used as a database for configuration files.
 
 Config example:  `workflow1.cfg`
 

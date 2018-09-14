@@ -1,7 +1,7 @@
 1. The configuration file must have a root key "WORKFLOW".
 One configuration file is equal to one Workflow. Workflow's alias is a JOB. Only one WORKFLOW might be define in one configuration file. As an analogy we can refer to Java classes where each class have to be defined in the single separate file.
 2. Any variables might be defined in the root level of the configuration file, any properties can be specified at the actual WORKFLOW level.
-3. Workflow contains a list of ACTIONS. ACTIONS can be execute sequentially or in parallel. Alias for ACTION is TASK or STEP. ACTION can have a set of ARGUMENTS. 
+3. Workflow contains a list of ACTIONS. ACTIONS can be execute sequentially or in parallel. Alias for ACTION is TASK or STEP. ACTION can have a set of ARGUMENTS. ACTION can be a reference to another WORKFLOW configuration file. In that case the ACTION has only references to one or many configuration files specified in the COMMAND list.   
 4. Each ACTION has a list of COMMANDS. COMMANDS can be execute sequentially or in parallel. Alias for COMMANDS is a CALL. Each COMMAND can have a set of ARGUMENTS.   
 5. Etcd distributed key value storage is used as a database for configuration files.
 

@@ -17,5 +17,6 @@ Architecture of NoETL actively supports two main verticals of __DevOps__ and __D
 - [Functions](https://github.com/noetl/noetl/wiki/Functions)
 
 [GoNoEtl active development pages](https://github.com/noetl/noetl/wiki/GoNoEtl) 
+- [k8s PoC SoW](https://github.com/noetl/noetl/wiki/k8s-poc-sow)
 - [POC](https://github.com/noetl/noetl/wiki/NoETL-k8s-SOW-POC)
 - [Config proposal](https://github.com/noetl/noetl/wiki/Config-proposal.md)

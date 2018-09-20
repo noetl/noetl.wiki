@@ -8,7 +8,7 @@ One configuration file is equal to one Workflow. Only one workflow must be defin
 
 Config example:  `sample-demo.yaml`
 
-```
+```yaml
 workflow:
   version: 1
   id: "sample-demo" 

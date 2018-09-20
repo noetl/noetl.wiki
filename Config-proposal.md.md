@@ -23,13 +23,13 @@ workflow:
       steps: 
         - s3:
             action: "directory"
-            path: "s3a://datalake/{{ loop.value | strip("https://") | "/" }}"
+            path: "s3a://datalake/{{ loop.value | strip(\"https://\") | \"/\" }}"
             validate: "empty"
           context: "aws"
         - rest:
             action: "download" 
             url: "{{ .value }}"
-            path: "s3a://datalake/{{ loop.value | strip("https://") | "/" }}"
+            path: "s3a://datalake/{{ loop.value | strip(\"https://\") | \"/\" }}"
           context: "aws"
     loop: 
       - "https://cex.io/api/last_price/BTC/USD"

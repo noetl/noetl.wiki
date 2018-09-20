@@ -10,7 +10,7 @@ Config example:  `sample-demo.yaml`
 
 ```yaml
 workflow:
-  version: 1
+  version: "1"
   id: "sample-demo" 
   description: "Retrieves BTC/USD exchange rate from 3 different exchanges, calculates an average and puts the latter into db"
   context:

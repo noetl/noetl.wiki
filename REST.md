@@ -1,6 +1,6 @@
 ```yaml
 все запросы возвращают статус 200
-если path пустой то работает в рут директории
+если path содержит только flow-template-name или пустой то работаем в root директории
 создать темплейт
 templates/create?path=derictory1.directory2.flow-template-name
 request

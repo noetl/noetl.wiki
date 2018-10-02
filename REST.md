@@ -1,4 +1,5 @@
 ```yaml
+все запросы возвращают статус 200
 если path пустой то работает в рут директории
 создать темплейт
 templates/create?path=derictory1.directory2

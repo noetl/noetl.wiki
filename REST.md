@@ -2,10 +2,9 @@
 все запросы возвращают статус 200
 если path пустой то работает в рут директории
 создать темплейт
-templates/create?path=derictory1.directory2
+templates/create?path=derictory1.directory2.flow-template-name
 request
 {
-   "name": "fdsafdsaf",
    "config": "json-string-config"
 }
 responce
@@ -14,10 +13,9 @@ responce
   "error": "error-string"
 }
 
-templates/update?path=derictory1.directory2
+templates/update?path=derictory1.directory2.flow-template-name
 request
 {
-   "name": "fdsafdsaf"
    "config": "json-string-config"
 }
 responce
@@ -29,7 +27,7 @@ responce
 templates/createDirectory?path=derictory1.directory2
 request
 {
-   "name": "fdsafdsaf"
+   "name": "directory-create-name"
 }
 responce
 {
@@ -37,17 +35,17 @@ responce
   "error": "error-string"
 }
 если name это директория то удаляем рекурсивно все что внутри
-а если name это флоу то удаляем конкретно его
+а если name это flow то удаляем конкретно его
 templates/rm?path=derictory1.directory2
 request
 {
-   "name": "fdsafdsaf"
+   "name": "directory || flow-template-name"
 }
 responce
 {
   "success": "true || false",
   "error": "error-string" 
-// 1 такого флоу || директории не найдено
+// 1 такого flow || директории не найдено
 // 2 
 }
 templates/validate/yaml||json
@@ -59,6 +57,6 @@ responce
 {
   "success": "true || false",
   "error": "error-string" 
-// номер строки и причина невалидного синтаксиса
+// номер строки и причина не валидного синтаксиса
 }
 ```

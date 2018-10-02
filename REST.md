@@ -49,4 +49,15 @@ responce
 // 1 такого флоу || директории не найдено
 // 2 
 }
+templates/validate/yaml||json
+request
+{
+   "value": "config string"
+}
+responce
+{
+  "success": "true || false",
+  "error": "error-string" 
+// номер строки и причина невалидного синтаксиса
+}
 ```

@@ -3,6 +3,7 @@ Agentic state-machine engine for orchestrating task-based workflows using declar
 
 ## Concepts
 
+- [DSL design specification](https://github.com/noetl/noetl/wiki/NoETL-DSL-design-spec)
 - **Playbooks**: Blueprints of execution. Think of them like *classes* in programming.
 - **Workflows**: Instantiations of playbooks. Think *objects* with runtime-bound overrides.
 - **Tasks**: Named sequences of actions, reusable like *functions*.

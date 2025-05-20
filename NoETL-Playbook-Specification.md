@@ -167,6 +167,43 @@ literal =
     string | number | boolean
 ;
 ```
+Mermaid
+```
+graph TD
+  Playbook --> Metadata
+  Playbook --> Environment
+  Playbook --> Context
+  Playbook --> Workbook
+  Playbook --> Workflow
+
+  Metadata --> apiVersion
+  Metadata --> kind
+  Metadata --> name
+  Metadata --> path
+
+  Environment --> env_entry
+  Context --> context_entry
+  Context --> jobId
+  Context --> steps
+  Context --> state
+  Context --> results
+
+  Workbook --> task_definition
+  task_definition --> unit_definition
+  unit_definition --> action
+  unit_definition --> method
+  unit_definition --> name
+  unit_definition --> desc
+  unit_definition --> endpoint
+  unit_definition --> params
+
+  Workflow --> workflow_step
+  workflow_step --> step
+  workflow_step --> mode
+  workflow_step --> when
+  workflow_step --> run
+  workflow_step --> next
+```
 
 ## 5. Semantics
 ### 5.1 Playbook Composition

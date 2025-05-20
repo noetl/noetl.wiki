@@ -134,3 +134,86 @@ A playbook is conformant with this specification if:
 - Nested playbooks may be used for composability and reuse.
 
 ### 8. [NoETL Playbook SQL-like Specification](https://github.com/noetl/noetl/wiki/NoETL-Playbook-SQL%E2%80%90like-Specification)
+
+### 9. YAML example of a NoETL Playbook
+```yaml
+apiVersion: v1
+kind: Playbook
+name: process_orders
+path: workflows/orders/main.yaml
+
+environment:
+  region: us-west
+  debug: true
+  api_url: https://api.example.com/orders
+
+context:
+  jobId: "{{ job.uuid }}"
+  state: pending
+  steps:
+    - step: fetch_orders
+      status: completed
+  results: {}
+
+workbook:
+  - task: fetch_orders
+    loop:
+      iterator: customer
+      items: ["cust1", "cust2", "cust3"]
+    run:
+      - action: call_api
+        method: GET
+        name: fetchData
+        desc: Fetch customer orders
+        endpoint: "{{ environment.api_url }}/{{ customer }}"
+        params:
+          token: "{{ context.token }}"
+        loop:
+          iterator: page
+          items: [1, 2, 3]
+
+  - task: validate_orders
+    run:
+      - action: validate
+        method: POST
+        name: validateResponse
+        desc: Validate order structure
+        endpoint: "{{ environment.validation_url }}"
+        params:
+          schema: orderSchema
+          payload: "{{ results.fetch_orders }}"
+
+workflow:
+  - step: fetch_data
+    mode: sequential
+    when: "{{ context.state == 'pending' }}"
+    loop:
+      iterator: store
+      items: ["storeA", "storeB"]
+    run:
+      - task: fetch_orders
+        until: "{{ results.fetch_orders != null }}"
+    next:
+      - when: "{{ true }}"
+        then: [validate_data]
+
+  - step: validate_data
+    mode: parallel
+    when: "{{ results.fetch_orders != null }}"
+    run:
+      - task: validate_orders
+      - action: audit_log
+        method: POST
+        name: logStep
+        desc: Log the validation step
+        endpoint: "{{ environment.audit_url }}"
+        params:
+          step: validate_data
+
+  - step: nested_processing
+    mode: sequential
+    when: "{{ results.validate_orders == 'success' }}"
+    run:
+      - playbook: subflows/post_processing.yaml
+        until: "{{ context.state == 'done' }}"
+```

@@ -20,77 +20,152 @@ For the purposes of this document, the following terms apply:
 ## 4. Syntax Rules
 ### 4.1 EBNF Grammar
 ```ebnf
-playbook         ::= metadata environment context workbook workflow ;
+playbook =
+    metadata ,
+    environment ,
+    context ,
+    workbook ,
+    workflow
+;
 
-metadata         ::= "apiVersion" ":" string
-                     "kind" ":" "Playbook"
-                     "name" ":" string
-                     "path" ":" string ;
+metadata =
+    'apiVersion' ':' string ,
+    'kind' ':' 'Playbook' ,
+    'name' ':' string ,
+    'path' ':' string
+;
 
-environment      ::= "environment" ":" "{" { env_entry } "}" ;
-env_entry        ::= identifier ":" value ;
+environment =
+    'environment' ':' '{' { env_entry } '}'
+;
 
-context          ::= "context" ":" "{" 
-                     { context_entry }
-                     "jobId" ":" expression
-                     "steps" ":" "[" { step_status } "]"
-                     "state" ":" identifier
-                     "results" ":" "{}"
-                     "}" ;
-context_entry    ::= identifier ":" value ;
-step_status      ::= "step" ":" identifier "status" ":" identifier ;
+env_entry =
+    identifier ':' value
+;
 
-workbook         ::= "workbook" ":" "[" { task_definition } "]" ;
-task_definition  ::= "task" ":" identifier
-                     [ loop_clause ]
-                     "run" ":" "[" { unit_definition } "]" ;
+context =
+    'context' ':' '{' ,
+        { context_entry } ,
+        'jobId' ':' expression ,
+        'steps' ':' '[' { step_status } ']' ,
+        'state' ':' identifier ,
+        'results' ':' '{' '}' ,
+    '}'
+;
 
-unit_definition  ::= ( "action" ":" identifier
-                       "method" ":" identifier
-                       "name" ":" identifier
-                       "desc" ":" string
-                       "endpoint" ":" expression
-                       "params" ":" "{" { param_entry } "}" )
-                     [ loop_clause ] ;
+context_entry =
+    identifier ':' value
+;
 
-param_entry      ::= identifier ":" value ;
+step_status =
+    'step' ':' identifier ,
+    'status' ':' identifier
+;
 
-loop_clause      ::= "loop" ":" "{" 
-                     "iterator" ":" identifier 
-                     "items" ":" "[" { value } "]" 
-                     "}" ;
+workbook =
+    'workbook' ':' '[' { task_definition } ']'
+;
 
-workflow         ::= "workflow" ":" "[" { workflow_step } "]" ;
-workflow_step    ::= "step" ":" identifier
-                     "mode" ":" ("sequential" | "parallel")
-                     "when" ":" expression
-                     "run" ":" "[" { step_run_item } "]"
-                     [ loop_clause ]
-                     "next" ":" "[" { next_clause } "]" ;
+task_definition =
+    'task' ':' identifier ,
+    [ loop_clause ] ,
+    'run' ':' '[' { unit_definition } ']'
+;
 
-step_run_item    ::= ( "task" ":" identifier
-                     | "action" ":" identifier
-                     | "playbook" ":" identifier )
-                     [ "until" ":" expression ] ;
+unit_definition =
+    'action' ':' identifier ,
+    'method' ':' identifier ,
+    'name' ':' identifier ,
+    'desc' ':' string ,
+    'endpoint' ':' expression ,
+    'params' ':' '{' { param_entry } '}' ,
+    [ loop_clause ]
+;
 
-next_clause      ::= "when" ":" expression
-                     "then" ":" "[" { identifier } "]" ;
+param_entry =
+    identifier ':' value
+;
 
-value            ::= string | number | boolean | expression ;
-expression       ::= quoted_template ;
+loop_clause =
+    'loop' ':' '{' ,
+        'iterator' ':' identifier ,
+        'items' ':' '[' { value } ']' ,
+    '}'
+;
 
-quoted_template  ::= "\"" "{{" { identifier | operator | literal } "}}" "\"" ;
+workflow =
+    'workflow' ':' '[' { workflow_step } ']'
+;
 
-identifier       ::= letter , { letter | digit | "_" } ;
-string           ::= "\"" , { character } , "\"" ;
-number           ::= [ "-" ] , digit , { digit } ;
-boolean          ::= "true" | "false" ;
+workflow_step =
+    'step' ':' identifier ,
+    'mode' ':' ( 'sequential' | 'parallel' ) ,
+    'when' ':' expression ,
+    'run' ':' '[' { step_run_item } ']' ,
+    [ loop_clause ] ,
+    'next' ':' '[' { next_clause } ']'
+;
 
-letter           ::= "A" .. "Z" | "a" .. "z" ;
-digit            ::= "0" .. "9" ;
-character        ::= ? any Unicode character except " and control characters ? ;
-operator         ::= "==" | "!=" | "<" | ">" | "<=" | ">=" | "and" | "or" | "." ;
-literal          ::= string | number | boolean ;
+step_run_item =
+    ( 'task' ':' identifier | 'action' ':' identifier | 'playbook' ':' identifier ) ,
+    [ 'until' ':' expression ]
+;
+
+next_clause =
+    'when' ':' expression ,
+    'then' ':' '[' { identifier } ']'
+;
+
+value =
+    string | number | boolean | expression
+;
+
+expression =
+    quoted_template
+;
+
+quoted_template =
+    '"' '{{' { identifier | operator | literal } '}}' '"'
+;
+
+identifier =
+    letter , { letter | digit | '_' }
+;
+
+string =
+    '"' , { character } , '"'
+;
+
+number =
+    [ '-' ] , digit , { digit }
+;
+
+boolean =
+    'true' | 'false'
+;
+
+letter =
+    'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I' | 'J' | 'K' | 'L' | 'M'
+    | 'N' | 'O' | 'P' | 'Q' | 'R' | 'S' | 'T' | 'U' | 'V' | 'W' | 'X' | 'Y' | 'Z'
+    | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 'j' | 'k' | 'l' | 'm'
+    | 'n' | 'o' | 'p' | 'q' | 'r' | 's' | 't' | 'u' | 'v' | 'w' | 'x' | 'y' | 'z'
+;
+
+digit =
+    '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9'
+;
+
+character =
+    ? any Unicode character except " and control characters ?
+;
+
+operator =
+    '==' | '!=' | '<' | '>' | '<=' | '>=' | 'and' | 'or' | '.'
+;
+
+literal =
+    string | number | boolean
+;
 ```
 
 ## 5. Semantics

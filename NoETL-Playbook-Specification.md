@@ -165,7 +165,7 @@ literal =
     string | number | boolean
 ;
 ```
-###4.2 Mermaid diagram
+### 4.2 Mermaid diagram
 ```mermaid
 graph TD
   Playbook --> Metadata

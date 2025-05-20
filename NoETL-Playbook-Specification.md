@@ -132,3 +132,5 @@ A playbook is conformant with this specification if:
 - Loop clauses should be preferred over manual repetition for data-driven iterations.
 - Step-level loops enable dynamic routing when paired with conditional `next` clauses.
 - Nested playbooks may be used for composability and reuse.
+
+### 8. [NoETL Playbook SQL-like Specification](https://github.com/noetl/noetl/wiki/NoETL-Playbook-SQL%E2%80%90like-Specification)

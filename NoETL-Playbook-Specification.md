@@ -5,8 +5,6 @@ This document defines the syntax and semantics of the NoETL Playbook language, a
 
 ## 2. Normative References
 - ISO/IEC 14977:1996(E) - Information technology — Syntactic metalanguage — Extended BNF
-- RFC 5234 — Augmented BNF for Syntax Specifications
-- ISO/IEC 9075:2023 — Information technology — Database languages — SQL
 
 ## 3. Terms and Definitions
 For the purposes of this document, the following terms apply:
@@ -167,8 +165,8 @@ literal =
     string | number | boolean
 ;
 ```
-Mermaid
-```
+Mermaid diagram
+```Mermaid
 graph TD
   Playbook --> Metadata
   Playbook --> Environment

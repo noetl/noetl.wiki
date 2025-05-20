@@ -3,6 +3,7 @@ Agentic state-machine engine for orchestrating task-based workflows using declar
 
 ## Concepts
 
+- [NoETL Playbook Specification](https://github.com/noetl/noetl/wiki/NoETL-Playbook-Specification)
 - [DSL design specification](https://github.com/noetl/noetl/wiki/NoETL-DSL-design-spec)
 - [System architecture overview](https://github.com/noetl/noetl/wiki/NoETL-System-Architecture)
 - [Catalog specification](https://github.com/noetl/noetl/wiki/NoETL-Catalog-specification)
@@ -13,140 +14,26 @@ Agentic state-machine engine for orchestrating task-based workflows using declar
 - **Steps**: State transitions using rules to drive flow logic.
 - **Rules**: Pre-Post-execution transitions defined with `case` and `run`.
 
-### Playbook
-```yaml
-apiVersion: noetl.io/v1
-kind: AgentPlaybook
-name: openai_workflow
-path: /catalog/playbooks/openai_workflow
-
-environment:
-  baseUrl: "https://api.openai.com/v1"
-  model: "gpt-4"
-  prompt: "What's the weather in Paris?"
-  resultPath: "data/response.json"
-  logLevel: INFO
-
-variables:
-  localUrl: "http://localhost:8000"
-
-tasks:
-  - name: query_openai
-    description: "Send a query to OpenAI"
-    runtime:
-      mode: isolated
-      reportUrl: "{{ variables.localUrl }}/callbacks/openai"
-    run:
-      - action: call_openai
-        method: http
-        endpoint: "{{ environment.baseUrl }}/chat/completions"
-        headers:
-          Authorization: "Bearer {{ secrets.OPENAI_API_KEY }}"
-        body:
-          model: "{{ environment.model }}"
-          messages:
-            - role: user
-              content: "{{ environment.prompt }}"
-
-  - name: save_response
-    description: "Save AI response to file"
-    run:
-      - action: script
-        script: "scripts/save_to_file.py"
-        params:
-          output: "{{ environment.resultPath }}"
-
-steps:
-  - name: analyze
-    run:
-      - task: query_openai
-    rule:
-      - case: "{{ result.success }}"
-        run:
-          - step: parse
-      - case: "{{ not result.success }}"
-        run:
-          - step: handle_error
-
-  - name: parse
-    run:
-      - task: save_response
-    rule:
-      - case: "{{ result.success }}"
-        run: []  # Done
-      - case: "{{ not result.success }}"
-        run:
-          - step: handle_error
-
-  - name: handle_error
-    run:
-      - action: log
-        method: log
-        message: "{{ error.message }}"
-        level: ERROR
-    rule:
-      - case: "{{ error.retryable }}"
-        run:
-          - step: analyze
-```
-
-### Runtime
-Tasks or actions can declare runtime to specify isolated, async, remote, or plugin-driven execution:
-```yaml
-runtime:
-  mode: isolated
-  reportUrl: "http://localhost:8000/callbacks/result"
-```
-
-### Execution Model
-Think **state machine**:
-- **Steps** are states.
-- **Rules** define transitions.
-- **Case** matches conditions (if-then-else logic).
-- **Run** defines what to execute — including transitions to other steps.
-
-### Transitions
-```yaml
-rule:
-  - case: "{{ agent.done }}"
-    run:
-      - step: complete
-  - case: "{{ not agent.done }}"
-    run:
-      - task: keep_working
-```
-
-### Workflow
-A **workflow** is a live execution instance of one or more playbooks. It can:
-- Override **variables** and **environment**
-- Inject **steps** or anonymous **actions**
-- Track and update **state** dynamically
-
-### Extensions
-- **Plugins** for runtime contexts (e.g. kubernetes, lambda, cloud run)
-- **Environment templating** with Jinja2
-- **Inline scripting** via method: script
-- **Runtime-aware callbacks**
 
 ## Goals for an Agent-Oriented Framework
 
 - **Dynamic Transitions & Conditional Logic:**  
   Workflows must support conditional transitions. This feature enables an agent to branch to different tasks or steps based on dynamic conditions evaluated at runtime.
 
-- **Iterable/Loopable Task Sequences:**  
+- **Iterable/Loopable Unit Sequences:**  
   Beyond executing an action once, an agent may need to repeat entire sequences until specific success criteria are met, like reattempting an API call until a desired response is received. This looping is similar to a while-loop in programming.
 
 - **Context-Driven Parameterization:**  
-  Reusability is enhanced by making tasks parameterized. The agent’s context (or state) can provide dynamic data such as query results or runtime variables. This allows tasks to be written once and applied in multiple scenarios without hardcoded values.
+  Reusability is enhanced by making execution units parameterized. The agent’s context (or state) can provide dynamic data such as query results or runtime variables. This allows unit blocks to be written once and applied in multiple scenarios without hardcoded values.
 
 - **State Management & Autonomy:**  
-  Recording outputs from tasks, error flags, and progress checkpoints allows the agent to make decisions on the fly—such as whether to branch, retry, or end the process. This state can be persisted in JSON, databases, or other type of storage.
+  Recording outputs from execution blocks, error flags, and progress checkpoints allows the agent to make decisions on the fly, such as whether to branch, retry, or end the process. This state can be persisted in JSON, databases, or other type of storage.
 
 - **Multi-Agent Orchestration:**  
   The system should support running several agent instances concurrently or sequentially. With isolated contexts for each agent instance, you can process different datasets or client IDs in parallel.
 
 - **Modularity & Reusability:**  
-  Decomposing complex workflows into smaller, reusable tasks and actions keeps the playbook modular. By defining common operations in a single location, multiple agent scenarios can invoke them with varying parameters.
+  Decomposing complex workflows into smaller, reusable workbooks and actions keeps the playbook modular. By defining common operations in a single location, multiple agent scenarios can invoke them with varying parameters.
 
 - **Error Handling & Logging:**  
   Decide if an error is retryable, and log detailed information to trace the agent’s decisions.

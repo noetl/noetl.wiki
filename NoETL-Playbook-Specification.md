@@ -166,7 +166,7 @@ literal =
 ;
 ```
 Mermaid diagram
-```Mermaid
+```mermaid
 graph TD
   Playbook --> Metadata
   Playbook --> Environment

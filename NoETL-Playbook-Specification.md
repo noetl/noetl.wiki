@@ -61,7 +61,7 @@ step_status =
 ;
 
 workbook =
-    'workbook' ':' '[' { task_definition } ']'
+    'workbook' ':' '{' { task_definition } '}'
 ;
 
 task_definition =

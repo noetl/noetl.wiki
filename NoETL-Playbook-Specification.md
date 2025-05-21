@@ -122,7 +122,8 @@ workflow =
 workflow_step =
     [ template_if_block_begin ] ,
     'step' ':' identifier ,
-    'mode' ':' ( 'sequential' | 'parallel' ) ,
+    (*  mode is sequential by default *)
+    [ 'mode' ':' ( 'sequential' | 'parallel' ) ], 
     [ 'when' ':' expression ] ,
     'run' ':' '[' { step_run_item } ']' ,
     [ loop_clause ] ,

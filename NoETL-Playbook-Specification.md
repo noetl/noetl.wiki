@@ -200,7 +200,7 @@ graph TD
 
   Metadata --> apiVersion
   Metadata --> kind
-  Metadata --> name
+  Metadata --> playbook_name
   Metadata --> path
 
   Environment --> env_entry
@@ -215,7 +215,7 @@ graph TD
   task_definition --> loop_clause
   unit_definition --> action
   unit_definition --> method
-  unit_definition --> name
+  unit_definition --> unit_name
   unit_definition --> desc
   unit_definition --> endpoint
   unit_definition --> params

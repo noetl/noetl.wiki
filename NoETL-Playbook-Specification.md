@@ -336,9 +336,8 @@ A playbook is conformant with this specification if:
 - External playbooks (`playbook: path/to/other_playbook.yaml`) support reuse and nesting.
 - Results from looped actions are stored per iterator (e.g., `context.results[step][task][unit][item]`).
 
-### 8. [NoETL Playbook SQL-like Specification](https://github.com/noetl/noetl/wiki/NoETL-Playbook-SQL%E2%80%90like-Specification)
 
-### 9. YAML example of a NoETL Playbook
+### 8. YAML example of a NoETL Playbook
 ```yaml
 apiVersion: v1
 kind: Playbook
@@ -422,4 +421,5 @@ workflow:
         until: "{{ context.state == 'done' }}"
   {% endif %}
 ```
-`
+
+### 9. [NoETL Playbook SQL-like Specification](https://github.com/noetl/noetl/wiki/NoETL-Playbook-SQL%E2%80%90like-Specification)

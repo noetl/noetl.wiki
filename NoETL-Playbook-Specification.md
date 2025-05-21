@@ -1,4 +1,4 @@
-# Syntax and Semantics for Workflow Execution Template
+# Syntax and Semantics of Workflow Execution Template
 
 ## 1. Scope
 This document defines the syntax and semantics of the NoETL Playbook language, a schema-based declarative format for defining executable data workflows. It specifies how playbooks are structured and how execution logic, data flow, and control flow are modeled using a domain-specific configuration format.

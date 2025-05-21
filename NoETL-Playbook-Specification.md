@@ -18,7 +18,7 @@ For the purposes of this document, the following terms apply:
 - __Loop Clause__: A control structure to iterate over items using a defined iterator.
 - __Template Loop__: A Jinja2-style loop construct for generating multiple task, action, or step instances.
 - __Workflow__: A sequence of orchestrated steps that defines execution flow.
-- __Step__: A workflow phase that orchestrates tasks in sequential or parallel execution mode.
+- __Step__: A workflow phase that orchestrates tasks, actions, another playbooks in sequential or parallel execution mode.
 - __Next Clause__: A condition-based transition that determines which steps to execute next.
 - __Expression__: A template-based reference that can access context, environment variables, or operation results.
 

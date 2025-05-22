@@ -32,7 +32,7 @@ For the purposes of this document, the following terms apply:
 (* A playbook consists of metadata, environment, context, workbook, and workflow. *)
 (* Each section is defined with its own structure and rules. *)
 
-(* The playbook rule is the top-level structure. *)
+(* The playbook rule is the top-level structure, consists of 5 main parts in sequence. *)
 playbook =
     metadata ,
     environment ,
@@ -72,7 +72,7 @@ step_status =
     'status' ':' identifier
 ;
 
-(* workbook rule defines the executable tasks. *)
+(* workbook rule defines named tasks composed of units. *)
 workbook = 'workbook' ':' '[' { task_definition } ']';
 
 task_definition =
@@ -83,7 +83,7 @@ task_definition =
     [ template_loop_end ]
 ;
 
-(* unit_definition rule defines the executable units within a task. *)
+(* unit_definition rule defines the executable units. A unit is the smallest executable action. *)
 unit_definition =
     'action' ':' identifier ,
     'method' ':' identifier ,
@@ -96,11 +96,11 @@ unit_definition =
 
 param_entry = identifier ':' value;
 
-(* loop_clause rule defines the iteration structure for tasks and steps. *)
+(* loop_clause rule defines the iteration structure for for units or tasks, and steps. *)
 loop_clause =
     'loop' ':' '{' ,
         'iterator' ':' identifier ,
-        'items' ':' '[' { value } ']' ,
+        'items' ':' list ,
     '}'
 ;
 
@@ -110,7 +110,7 @@ workflow = 'workflow' ':' '[' { workflow_step } ']';
 workflow_step =
     [ template_if_block_begin ] ,
     'step' ':' identifier ,
-    [ 'mode' ':' ( 'sequential' | 'parallel' ) ],  (*  mode is sequential by default *)
+    [ 'mode' ':' ( 'sequential' | 'parallel' ) ] ,
     [ 'when' ':' expression ] ,
     'run' ':' '[' { step_run_item } ']' ,
     [ loop_clause ] ,
@@ -123,22 +123,20 @@ step_run_item =
     [ 'until' ':' expression ]
 ;
 
-(* next_clause rule defines the conditions for transitioning to the next step. *)
+(* next_clause rule defines the conditions for transitioning to the next steps. *)
 next_clause =
     ( 'when' ':' expression , 'then' ':' '[' { identifier } ']' )
     | ( template_if_block_begin , '[' { identifier } ']' , template_if_block_end )
 ;
 
-(* template_loop and template_if_block rules define the syntax for Jinja2-style loops and conditionals. *)
-template_loop_begin = '{% for ' identifier ' in ' '[' { value } ']' ' %}' ;
+(* Embeds template logic using Jinja2. *)
+template_loop_begin = '{% for ' identifier ' in' list ' %}' ;
 template_loop_end   = '{% endfor %}' ;
 
 template_if_block_begin = '{% if ' expression ' %}' ;
 template_if_block_end   = '{% endif %}' ;
 
 (* The value and expression rules. *)
-identifier = letter , { letter | digit | '_' };
-
 value = literal | quoted_template | list | dictionary;
 
 expression = quoted_template;
@@ -149,6 +147,8 @@ list = '[' [ value { ',' value } ] ']';
 
 dictionary = '{' [ identifier ':' value { ',' identifier ':' value } ] '}';
 
+(* Rule: Primitives. *)
+
 literal = string | number | boolean;
 
 string = '"' , { character } , '"';
@@ -156,6 +156,8 @@ string = '"' , { character } , '"';
 number = [ '-' ] , digit , { digit };
 
 boolean = 'true' | 'false';
+
+identifier = letter , { letter | digit | '_' };
 
 letter =
     'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I' | 'J' | 'K' | 'L' | 'M' |
@@ -166,13 +168,13 @@ letter =
 
 digit = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9';
 
-character = unicode_safe_char ;
-
-(* unicode_safe_char is any valid Unicode character excluding double-quote (\") and control characters U+0000 to U+001F and U+007F. *)
-
 operator = '==' | '!=' | '<' | '>' | '<=' | '>=' | 'and' | 'or' | '.';
 
+character = unicode_safe_char;
+
+(* unicode_safe_char is any valid Unicode character excluding double-quote (\") and control characters U+0000 to U+001F and U+007F. *)
 ```
+
 ### 4.2 Mermaid diagram
 ```mermaid
 graph TD
@@ -323,15 +325,16 @@ A playbook is conformant with this specification if:
 
 ### 8. YAML example of a NoETL Playbook
 ```yaml
-apiVersion: v1
+apiVersion: noetl.io/v1
 kind: Playbook
 name: process_orders
 path: workflows/orders/main.yaml
 
 environment:
   region: us-west
-  debug: true
   api_url: https://api.example.com/orders
+  validation_url: https://api.example.com/validate
+  audit_url: https://api.example.com/audit
 
 context:
   jobId: "{{ job.uuid }}"
@@ -347,8 +350,8 @@ workbook:
     run:
       - action: call_api
         method: GET
-        name: fetchData
-        desc: Fetch customer orders
+        name: fetchData_{{ customer }}
+        desc: Fetch orders for {{ customer }}
         endpoint: "{{ environment.api_url }}/{{ customer }}"
         params:
           token: "{{ context.token }}"
@@ -358,8 +361,8 @@ workbook:
     run:
       - action: validate
         method: POST
-        name: validateResponse
-        desc: Validate order structure
+        name: validateData
+        desc: Validate the fetched orders
         endpoint: "{{ environment.validation_url }}"
         params:
           schema: orderSchema
@@ -368,42 +371,30 @@ workbook:
 workflow:
   - step: fetch_data
     mode: sequential
-    when: |
-      {% if context.state == 'pending' %}
-        true
-      {% else %}
-        false
-      {% endif %}
+    when: "{{ context.state == 'pending' }}"
     {% for store in ["storeA", "storeB"] %}
     run:
       - task: fetch_orders
-        until: "{{ results.fetch_orders != null }}"
+        until: "{{ results.fetch_orders is not none }}"
     {% endfor %}
     next:
       - when: "{{ true }}"
         then: [validate_data]
 
-  {% if results.fetch_orders != null %}
+  {% if results.fetch_orders is not none %}
   - step: validate_data
     mode: parallel
     run:
       - task: validate_orders
       - action: audit_log
         method: POST
-        name: logStep
-        desc: Log the validation step
+        name: logValidation
+        desc: Log validation results
         endpoint: "{{ environment.audit_url }}"
         params:
           step: validate_data
   {% endif %}
 
-  {% if results.validate_orders == 'success' %}
-  - step: nested_processing
-    mode: sequential
-    run:
-      - playbook: subflows/post_processing.yaml
-        until: "{{ context.state == 'done' }}"
-  {% endif %}
 ```
 
 ### 9. [NoETL Playbook SQL-like Specification](https://github.com/noetl/noetl/wiki/NoETL-Playbook-SQL%E2%80%90like-Specification)

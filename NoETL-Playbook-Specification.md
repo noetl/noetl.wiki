@@ -154,6 +154,8 @@ identifier =
     letter , { letter | digit | '_' }
 ;
 
+value = literal | expression
+
 string =
     '"' , { character } , '"'
 ;

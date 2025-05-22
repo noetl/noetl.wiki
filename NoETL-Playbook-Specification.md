@@ -346,16 +346,29 @@ context:
 
 workbook:
   - task: fetch_orders
-    {% for customer in ["cust1", "cust2", "cust3"] %}
+    mode: parallel
+    # loop: {% for customer in ["cust1", "cust2", "cust3"] %}
     run:
+      {% for customer in {{ .result.customer.list  }} %}
       - action: call_api
+        mode: parallel
         method: GET
         name: fetchData_{{ customer }}
         desc: Fetch orders for {{ customer }}
         endpoint: "{{ environment.api_url }}/{{ customer }}"
         params:
           token: "{{ context.token }}"
-    {% endfor %}
+        run:
+          {% for customer in {{ .result.  }} %}
+          - action: call_api
+            method: GET
+            name: fetchData_{{ customer }}
+            desc: Fetch orders for {{ customer }}
+            endpoint: "{{ environment.api_url }}/{{ customer }}"
+            params:
+              token: "{{ context.token }}"
+          {% endfor %}
+      {% endfor %}
 
   - task: validate_orders
     run:
@@ -370,20 +383,22 @@ workbook:
 
 workflow:
   - step: fetch_data
-    mode: sequential
-    when: "{{ context.state == 'pending' }}"
-    {% for store in ["storeA", "storeB"] %}
+    # mode: sequential
+    # when: "{{ context.state == 'pending' }}"
     run:
+      {% for store in ["storeA", "storeB"] %}
       - task: fetch_orders
         until: "{{ results.fetch_orders is not none }}"
-    {% endfor %}
+      {% endfor %}
+
     next:
-      - when: "{{ true }}"
-        then: [validate_data]
+        {% if results.fetch_orders is not none %}
+        [validate_data]
+        {% endif %}
 
   {% if results.fetch_orders is not none %}
   - step: validate_data
-    mode: parallel
+    # mode: parallel
     run:
       - task: validate_orders
       - action: audit_log
@@ -396,5 +411,3 @@ workflow:
   {% endif %}
 
 ```
-
-### 9. [NoETL Playbook SQL-like Specification](https://github.com/noetl/noetl/wiki/NoETL-Playbook-SQL%E2%80%90like-Specification)

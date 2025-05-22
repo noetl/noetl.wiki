@@ -50,13 +50,9 @@ metadata =
 ;
 
 (* environment rule defines the configuration inputs for the playbook. *)
-environment =
-    'environment' ':' '{' { env_entry } '}'
-;
+environment = 'environment' ':' '{' { env_entry } '}';
 
-env_entry =
-    identifier ':' value
-;
+env_entry = identifier ':' value;
 
 (* context rule describes the runtime state and step statuses. *)
 context =
@@ -69,9 +65,7 @@ context =
     '}'
 ;
 
-context_entry =
-    identifier ':' value
-;
+context_entry = identifier ':' value;
 
 step_status =
     'step' ':' identifier ,
@@ -79,9 +73,7 @@ step_status =
 ;
 
 (* workbook rule defines the executable tasks. *)
-workbook =
-    'workbook' ':' '[' { task_definition } ']'
-;
+workbook = 'workbook' ':' '[' { task_definition } ']';
 
 task_definition =
     [ template_loop_begin ] ,
@@ -102,9 +94,7 @@ unit_definition =
     [ loop_clause ]
 ;
 
-param_entry =
-    identifier ':' value
-;
+param_entry = identifier ':' value;
 
 (* loop_clause rule defines the iteration structure for tasks and steps. *)
 loop_clause =
@@ -115,15 +105,12 @@ loop_clause =
 ;
 
 (* workflow rule orchestrates the execution of tasks, actions and transitions in a defined order. *)
-workflow =
-    'workflow' ':' '[' { workflow_step } ']'
-;
+workflow = 'workflow' ':' '[' { workflow_step } ']';
 
 workflow_step =
     [ template_if_block_begin ] ,
     'step' ':' identifier ,
-    (*  mode is sequential by default *)
-    [ 'mode' ':' ( 'sequential' | 'parallel' ) ], 
+    [ 'mode' ':' ( 'sequential' | 'parallel' ) ],  (*  mode is sequential by default *)
     [ 'when' ':' expression ] ,
     'run' ':' '[' { step_run_item } ']' ,
     [ loop_clause ] ,
@@ -150,23 +137,25 @@ template_if_block_begin = '{% if ' expression ' %}' ;
 template_if_block_end   = '{% endif %}' ;
 
 (* The value and expression rules. *)
-identifier =
-    letter , { letter | digit | '_' }
-;
+identifier = letter , { letter | digit | '_' };
 
-value = literal | expression
+value = literal | quoted_template | list | dictionary;
 
-string =
-    '"' , { character } , '"'
-;
+expression = quoted_template;
 
-number =
-    [ '-' ] , digit , { digit }
-;
+quoted_template = '"' '{{' { identifier | operator | literal | '.' } '}}' '"';
 
-boolean =
-    'true' | 'false'
-;
+list = '[' [ value { ',' value } ] ']';
+
+dictionary = '{' [ identifier ':' value { ',' identifier ':' value } ] '}';
+
+literal = string | number | boolean;
+
+string = '"' , { character } , '"';
+
+number = [ '-' ] , digit , { digit };
+
+boolean = 'true' | 'false';
 
 letter =
     'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I' | 'J' | 'K' | 'L' | 'M' |
@@ -175,21 +164,13 @@ letter =
     'n' | 'o' | 'p' | 'q' | 'r' | 's' | 't' | 'u' | 'v' | 'w' | 'x' | 'y' | 'z'
 ;
 
-digit =
-    '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9'
-;
+digit = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9';
 
 character = unicode_safe_char ;
 
 (* unicode_safe_char is any valid Unicode character excluding double-quote (\") and control characters U+0000 to U+001F and U+007F. *)
 
-operator =
-    '==' | '!=' | '<' | '>' | '<=' | '>=' | 'and' | 'or' | '.'
-;
-
-literal =
-    string | number | boolean
-;
+operator = '==' | '!=' | '<' | '>' | '<=' | '>=' | 'and' | 'or' | '.';
 
 ```
 ### 4.2 Mermaid diagram

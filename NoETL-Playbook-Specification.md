@@ -30,9 +30,9 @@ For the purposes of this document, the following terms apply:
 (* The grammar is defined using Extended Backus-Naur Form (EBNF) syntax. *)
 
 (* A playbook consists of metadata, environment, context, workbook, and workflow. *)
-(* Each section is defined with its own structure and rules. *)
 
 (* The playbook rule is the top-level structure, consists of 5 main parts in sequence. *)
+
 playbook =
     metadata ,
     environment ,
@@ -42,6 +42,7 @@ playbook =
 ;
 
 (* metadata rule defines the playbook's identity and location. *)
+
 metadata =
     'apiVersion' ':' string ,
     'kind' ':' 'Playbook' ,
@@ -56,6 +57,7 @@ environment =
 ;
 
 (* context rule describes the runtime state and step statuses. *)
+
 context =
     'context' ':' '{' ,
         { key_value_entry } ,
@@ -73,6 +75,7 @@ step_status =
 
 
 (* workbook rule defines named tasks composed of units. *)
+
 workbook =
     'workbook' ':' '[' { task_definition } ']'
 ;
@@ -80,6 +83,7 @@ workbook =
 task_definition =
     [ loop_clause ] ,
     'task' ':' identifier ,
+    [ 'mode' ':' ( 'sequential' | 'parallel' ) ] ,
     [ loop_clause ] ,
     'run' ':' '[' { action_definition } ']'
 ;
@@ -88,12 +92,14 @@ task_definition =
 
 action_definition =
     'action' ':' identifier ,
+    [ 'mode' ':' ( 'sequential' | 'parallel' ) ] ,
     'method' ':' identifier ,
     'name' ':' quoted_template ,
     'desc' ':' string ,
     'endpoint' ':' expression ,
     'params' ':' '{' { key_value_entry } '}' ,
-    [ loop_clause ]
+    [ loop_clause ] ,
+    [ 'run' ':' '[' { action_definition } ']' ]
 ;
 
 key_value_entry =
@@ -101,11 +107,13 @@ key_value_entry =
 ;
 
 (* loop_clause rule defines the iteration structure for for units or tasks, and steps. *)
+
 loop_clause =
     'loop' ':' string_expression
 ;
 
 (* workflow rule orchestrates the execution of tasks, actions and transitions in a defined order. *)
+
 workflow =
     'workflow' ':' '[' { workflow_step } ']'
 ;
@@ -126,6 +134,7 @@ step_run_item =
 ;
 
 (* next_clause rule defines the conditions for transitioning to the next steps. *)
+
 next_clause =
     'when' ':' expression ,
     'then' ':' '[' { identifier } ']'
@@ -133,11 +142,14 @@ next_clause =
 
 
 (* The value and expression rules. *)
+
 value =
     literal | quoted_template | list | dictionary
 ;
 
-expression = string_expression;
+expression =
+    string_expression
+;
 
 quoted_template =
     '"' , { template_char } , '"'
@@ -145,7 +157,7 @@ quoted_template =
 
 
 string_expression =
-    '"' , { character } , '"'
+    { character }
 ;
 
 list =
@@ -156,7 +168,7 @@ dictionary =
     '{' [ key_value_entry { ',' key_value_entry } ] '}'
 ;
 
-(* Rule: Primitives. *)
+(* Rule of primitives. *)
 
 
 literal =
@@ -175,7 +187,6 @@ number =
 boolean =
     'true' | 'false'
 ;
-
 
 identifier =
     letter , { letter | digit | '_' }
@@ -199,6 +210,8 @@ operator = '==' | '!=' | '<' | '>' | '<=' | '>=' | 'and' | 'or' | '.';
 character = unicode_safe_char;
 
 (* unicode_safe_char is any valid Unicode character excluding double-quote (\") and control characters U+0000 to U+001F and U+007F. *)
+unicode_safe_char =
+    ? any Unicode character except double-quote (\") and control characters U+0000 to U+001F and U+007F ?
 ```
 
 ### 4.2 Mermaid diagram
@@ -258,96 +271,153 @@ Each section carries a specific responsibility:
 - `Workbook` defines executable tasks.
 - `Workflow` orchestrates tasks into logical phases or steps.
 
-### 5.2 Loop Execution
-A __template loop__ uses Jinja2-style syntax:
-```jinja2
-{% for variable in iterable %}
-  ...block...
-{% endfor %}
+### 5.2 Loop Clause
+The loop clause is a first-class language construct with the syntax:
+```yaml
+loop: for <variable> in <iterable_expression>
 ```
-where iterable is a list literal, identifier, or expression.
+- It may appear in:
+  - Task definitions (`workbook` tasks)
+  - Action definitions (inside `task` or `action`)
+  - Workflow steps (`workflow`)
 
-- Template loops may appear in:
-  - Task definitions (`task_definition`)
-  - Unit definitions (`unit_definition`)
-  - Step definitions (`workflow_step`)
+- Each iteration produces a unique runtime instance of the task, action, or step with the loop variable bound for all expressions inside.
 
-Each loop iteration results in a unique runtime instance of the block with variable substituted in all expressions within.
+- Iterables can be:
+  - Lists or arrays
+  - Context or result references (e.g., `result.customer.list`)
+  - Literal lists (e.g., `['storeA', 'storeB']`)
 
-In `workflow_step`, when `loop_clause` is used inside the step, the entire step, including its `run` logic and `next`, is replicated per `item`.
+### 5.3 Execution and Control Flow
+- Execution order is defined by the nesting of `run` blocks and the sequence of steps in `workflow`.
+- Each `run` block may contain tasks or actions, which can themselves contain nested runs.
+- The `mode` clause (optional) controls concurrency:
+  - `"sequential"`: run each item one after another.
+  - `"parallel"`: run all items concurrently.
+- The `until` clause acts as a **wait or retry condition** on tasks or steps:
+  ```yaml
+  until: <expression>
+  ```
+The execution will pause or retry until the condition evaluates to true.
 
-- __When__ used in `step_run_item`, the entire run block is repeated for each item in the template loop.
+- The when clause is a **conditional execution predicate** for steps or runs:
+  ```yaml
+  when: <expression>
+  ```
+Steps or runs are executed only if the condition evaluates to true.
 
-### 5.3 Execution Modes
-- A workflow step can be executed in `"sequential"` or `"parallel"` mode.
-  - Each step may include a condition using either:
-    - A simple expression:
-      ```yaml
-      when: "{{ context.ready }}"
-      ```
-    - A templated conditional block:
-      ```jinja2
-      {% if context.state == 'pending' %}
-      step: fetch_data
-      ...
-      {% endif %}
-      ```
-    - This makes the `when` field optional when a _Jinja2_ `{% if %}` block is used around the entire step.
-    - The `next` clause defines conditional or unconditional transitions to later steps. These can be declared as:
-      ```yaml
-      next:
-        - when: "{{ condition }}"
-          then: [step_a, step_b]
-      ```
-      or as a templated control structure:
-      ```jinja2
-        {% if condition %}
-        next:
-          - then: [step_a]
-        {% else %}
-        next:
-            - then: [step_b]
-        {% endif %}
-      ```
 
-    - The `when` clause can be also a block:
-      ```
-      when: |
-        {% if context.state == 'pending' %}
-          true
-        {% else %}
-          false
-        {% endif %}
+### 5.4 Step Transitions
+
+- The next clause specifies the next steps conditionally:
+  ```yaml
+  next:
+    - when: <expression>
       then: [step_a, step_b]
-      ```
+    - when: <expression>
+      then: [step_c]
+   
+  ```
+- Conditions are evaluated in order; the first matching `when` triggers its `then` step(s).
 
-### 5.4 Contextual Expressions
+### 5.5 Expressions and Context
 
-- Any field value (e.g., endpoint, message, param) can contain a Jinja2-style expression wrapped in double braces: `"{{ ... }}"`.
-- Variables available in expressions:
-  - `environment` variables
-  - `context` values
-  - loop iterator variables (e.g., `contract`, `region`)
-- Template logic supports the full Jinja2 language: filters, expressions, conditionals, and loops.
-- Expressions must ultimately resolve to scalar values (string, number, boolean) at runtime.
+- Expressions in `loop`, `when`, `until`, `endpoint`, `params`, and other fields use a lightweight expression language (not strictly Jinja2).
+- Available variables include:
+  - `environment`: configuration inputs
+  - `context`: runtime state, including job data, step statuses, and results
+  - Loop variables (from `loop` clauses)
+- Expressions support:
+  - Attribute access (e.g., `results.fetch_orders`)
+  - Boolean logic
+  - Comparisons
+  - Simple list/dict literals
+- Expressions do not require Jinja2-style double braces `"{{ }}"` and are evaluated directly.
 
+### 5.6 Results and Context Mutation
+- Task and action results are stored in `context.results` keyed by task and step names.
+- Loop iterations produce indexed results accessible via the loop variable context.
+- Results can be referenced in expressions for downstream logic.
 
 ### 6. Conformance Criteria
-A playbook is conformant with this specification if:
-- Its syntax adheres to the grammar in Section 4.
-- All required fields are provided (e.g., metadata fields, task/action names).
-- Template loops, if used, are well-formed with valid iterable expressions.
-- Identifiers are unique within their scopes (e.g., task names within workbook).
-- Workflow steps reference valid and declared tasks or actions.
+A playbook is conformant with this specification if all of the following conditions are satisfied:
+
+- __Syntax correctness__  
+  The playbook adheres to the grammar defined in Section 4, including proper structure for `loop`, `when`, `until`, `next`, `run`, and `mode`.
+
+- __Required fields__  
+  All mandatory fields are present:
+  - `environment` is defined with key-value pairs.
+  - Each `workbook` task has a unique `task` name and valid `run` definitions.
+  - Each `workflow` step has a unique `step` name and valid `run`, `when`, and `next` clauses.
+
+ - __Loop clauses__  
+   - All `loop` fields must use the exact syntax: `for <variable> in <expression>`.
+   - The `<expression>` must evaluate to an iterable at runtime (e.g., list, array, result reference).
+   - Loop variables must be uniquely scoped within the task or step where they appear.
+
+- __Uniqueness constraints__
+  - `task` names in the `workbook` must be unique.
+  - `step` names in the `workflow` must be unique.
+  - `action` names (if specified) must be unique within their `task`.
+
+- __Valid references__   
+  - All tasks referenced in `workflow` `step` `run` blocks must exist in the `workbook`.
+  - Expressions in `loop`, `when`, `until`, `next`, `endpoint`, and `params` must reference resolvable variables from `environment`, `context`, or loop variables.
+
+- __Execution mode__  
+  - Only `"sequential"` and `"parallel"` are valid values for the `mode` field.
+
+- __Conditional transitions__  
+  - `next` clauses may include one or more `when` conditions, each followed by a `then` target step list.
+  - All target step names listed in `then` clauses must exist in the `workflow`.
+
+- __Results and context tracking__  
+  - Each task/action execution must store results under `context.results`.
+  - When loops are used, results must be stored with keys that reflect the loop variable's value.
+
+- __No circular dependencies__  
+  - The directed execution graph formed by `next` transitions must be acyclic.
+
+
 
 ### 7. Usage Notes
-- Prefer `{% for ... in ... %}` over manual repetition for scalable, dynamic step generation.
-- Use `{% if ... %}` blocks in place of when: fields to reduce verbosity and increase clarity.
-- Transitions declared in next using Jinja2 `if/else` enable expressive control flow.
-- Contextual expressions should be minimal and pure — no side-effects.
-- External playbooks (`playbook: path/to/other_playbook.yaml`) support reuse and nesting.
-- Results from looped actions are stored per iterator (e.g., `context.results[step][task][unit][item]`).
+- __Use `loop` for scalability__  
+Prefer `loop: for var in iterable` over repeating similar blocks manually. It improves readability and dynamic adaptability.
 
+- __Leverage `mode` for concurrency control__
+  - Use `parallel` when independent actions can run simultaneously.
+  - Use `sequential` to enforce strict ordering.
+
+- __Use `until` for polling or retry logic__  
+  Add `until` clauses to retry tasks or steps until a success condition is met.
+
+- __Control execution with `when`__  
+  Apply `when` to tasks, actions, or steps to execute them only when specific runtime conditions are satisfied.
+
+- __Direct flow with `next`__  
+  Use `next` with conditional transitions to create dynamic, branching workflows.
+
+- __Write plain expressions__  
+  Expressions like `results.fetch_orders is not none` are evaluated directly. Do not wrap them in Jinja2 syntax ({{ }}).
+
+- __Enable reuse with playbook references__  
+  Run nested or external playbooks using:
+  ```yaml
+  - playbook: path/to/another_playbook.yaml 
+  ```
+
+- __Index results by loop variable__  
+  Results from looped tasks/actions are stored per iteration:
+  ```yaml
+  context.results[step][task][action][item]
+  ```
+
+- __Avoid expression side-effects__  
+  Expressions should be pure and return values only. Logic with effects should go in tasks or actions.
+
+- __Use unique names__  
+  Ensure all `task`, `step`, and `action` names are unique to aid in traceability and debugging.
 
 ### 8. YAML example of a NoETL Playbook
 ```yaml
@@ -373,7 +443,7 @@ context:
 workbook:
   - task: fetch_orders
     mode: parallel
-    loop: "for customer in result.customer.list"
+    loop: for customer in result.customer.list
     run:
       - action: call_api
         mode: parallel
@@ -385,7 +455,7 @@ workbook:
           token: "{{ context.token }}"
         run:
           - action: call_api
-            loop: "for order in result"
+            loop: for order in result
             method: GET
             name: "fetchOrder_{{ order }}"
             desc: "Fetch order details for {{ customer }}"
@@ -406,18 +476,18 @@ workbook:
 
 workflow:
   - step: fetch_data
-    loop: "for store in ['storeA', 'storeB']"
+    loop: for store in ['storeA', 'storeB']
     run:
       - task: fetch_orders
-        until: "results.fetch_orders is not none"
+        until: results.fetch_orders is not none
     next:
-      - when: "results.fetch_orders is not none"
+      - when: results.fetch_orders is not none
         then: [validate_data, validate_data2]
-      - when: "results.fetch_orders is none"
+      - when: results.fetch_orders is none
         then: [validate_data2]
 
   - step: validate_data
-    when: "results.fetch_orders is not none"
+    when: results.fetch_orders is not none
     run:
       - task: validate_orders
       - action: audit_log
@@ -425,11 +495,10 @@ workflow:
         name: logValidation
         desc: Log validation results
         endpoint: "{{ environment.audit_url }}"
-        params:
-          step: validate_data
+        params: {}
 
   - step: validate_data2
-    when: "results.fetch_orders is not none"
+    when: results.fetch_orders is not none
     run:
       - task: validate_orders
       - action: audit_log
@@ -437,8 +506,5 @@ workflow:
         name: logValidation
         desc: Log validation results
         endpoint: "{{ environment.audit_url }}"
-        params:
-          step: validate_data
-
-
+        params: {}
 ```

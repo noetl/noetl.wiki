@@ -50,14 +50,15 @@ metadata =
 ;
 
 (* environment rule defines the configuration inputs for the playbook. *)
-environment = 'environment' ':' '{' { env_entry } '}';
 
-env_entry = identifier ':' value;
+environment =
+    'environment' ':' '{' { key_value_entry } '}'
+;
 
 (* context rule describes the runtime state and step statuses. *)
 context =
     'context' ':' '{' ,
-        { context_entry } ,
+        { key_value_entry } ,
         'jobId' ':' expression ,
         'steps' ':' '[' { step_status } ']' ,
         'state' ':' identifier ,
@@ -65,58 +66,59 @@ context =
     '}'
 ;
 
-context_entry = identifier ':' value;
-
 step_status =
     'step' ':' identifier ,
     'status' ':' identifier
 ;
 
-(* workbook rule defines named tasks composed of units. *)
-workbook = 'workbook' ':' '[' { task_definition } ']';
 
-task_definition =
-    [ template_loop_begin ] ,
-    'task' ':' identifier ,
-    [ loop_clause ] ,
-    'run' ':' '[' { unit_definition } ']' ,
-    [ template_loop_end ]
+(* workbook rule defines named tasks composed of units. *)
+workbook =
+    'workbook' ':' '[' { task_definition } ']'
 ;
 
-(* unit_definition rule defines the executable units. A unit is the smallest executable action. *)
-unit_definition =
+task_definition =
+    [ loop_clause ] ,
+    'task' ':' identifier ,
+    [ loop_clause ] ,
+    'run' ':' '[' { action_definition } ']'
+;
+
+(* action_definition rule defines the executable units. An action is the smallest executable unit. *)
+
+action_definition =
     'action' ':' identifier ,
     'method' ':' identifier ,
-    'name' ':' identifier ,
+    'name' ':' quoted_template ,
     'desc' ':' string ,
     'endpoint' ':' expression ,
-    'params' ':' '{' { param_entry } '}' ,
+    'params' ':' '{' { key_value_entry } '}' ,
     [ loop_clause ]
 ;
 
-param_entry = identifier ':' value;
+key_value_entry =
+    identifier ':' value
+;
 
 (* loop_clause rule defines the iteration structure for for units or tasks, and steps. *)
 loop_clause =
-    'loop' ':' '{' ,
-        'iterator' ':' identifier ,
-        'items' ':' list ,
-    '}'
+    'loop' ':' string_expression
 ;
 
 (* workflow rule orchestrates the execution of tasks, actions and transitions in a defined order. *)
-workflow = 'workflow' ':' '[' { workflow_step } ']';
+workflow =
+    'workflow' ':' '[' { workflow_step } ']'
+;
 
 workflow_step =
-    [ template_if_block_begin ] ,
     'step' ':' identifier ,
     [ 'mode' ':' ( 'sequential' | 'parallel' ) ] ,
     [ 'when' ':' expression ] ,
-    'run' ':' '[' { step_run_item } ']' ,
     [ loop_clause ] ,
-    'next' ':' '[' { next_clause } ']' ,
-    [ template_if_block_end ]
+    'run' ':' '[' { step_run_item } ']' ,
+    [ 'next' ':' '[' { next_clause } ']' ]
 ;
+
 
 step_run_item =
     ( 'task' ':' identifier | 'action' ':' identifier | 'playbook' ':' identifier ) ,
@@ -125,39 +127,59 @@ step_run_item =
 
 (* next_clause rule defines the conditions for transitioning to the next steps. *)
 next_clause =
-    ( 'when' ':' expression , 'then' ':' '[' { identifier } ']' )
-    | ( template_if_block_begin , '[' { identifier } ']' , template_if_block_end )
+    'when' ':' expression ,
+    'then' ':' '[' { identifier } ']'
 ;
 
-(* Embeds template logic using Jinja2. *)
-template_loop_begin = '{% for ' identifier ' in' list ' %}' ;
-template_loop_end   = '{% endfor %}' ;
-
-template_if_block_begin = '{% if ' expression ' %}' ;
-template_if_block_end   = '{% endif %}' ;
 
 (* The value and expression rules. *)
-value = literal | quoted_template | list | dictionary;
+value =
+    literal | quoted_template | list | dictionary
+;
 
-expression = quoted_template;
+expression = string_expression;
 
-quoted_template = '"' '{{' { identifier | operator | literal | '.' } '}}' '"';
+quoted_template =
+    '"' , { template_char } , '"'
+;
 
-list = '[' [ value { ',' value } ] ']';
 
-dictionary = '{' [ identifier ':' value { ',' identifier ':' value } ] '}';
+string_expression =
+    '"' , { character } , '"'
+;
+
+list =
+    '[' [ value { ',' value } ] ']'
+;
+
+dictionary =
+    '{' [ key_value_entry { ',' key_value_entry } ] '}'
+;
 
 (* Rule: Primitives. *)
 
-literal = string | number | boolean;
 
-string = '"' , { character } , '"';
+literal =
+    string | number | boolean
+;
 
-number = [ '-' ] , digit , { digit };
+string =
+    '"' , { character } , '"'
+;
 
-boolean = 'true' | 'false';
 
-identifier = letter , { letter | digit | '_' };
+number =
+    [ '-' ] , digit , { digit }
+;
+
+boolean =
+    'true' | 'false'
+;
+
+
+identifier =
+    letter , { letter | digit | '_' }
+;
 
 letter =
     'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I' | 'J' | 'K' | 'L' | 'M' |
@@ -167,6 +189,10 @@ letter =
 ;
 
 digit = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9';
+
+template_char =
+    character | '{' | '}' | '.' | '_' | '[' | ']' | '(' | ')' | '+' | '-' | '/' | '*' | ' '
+;
 
 operator = '==' | '!=' | '<' | '>' | '<=' | '>=' | 'and' | 'or' | '.';
 
@@ -347,28 +373,25 @@ context:
 workbook:
   - task: fetch_orders
     mode: parallel
-    # loop: {% for customer in ["cust1", "cust2", "cust3"] %}
+    loop: "for customer in result.customer.list"
     run:
-      {% for customer in {{ .result.customer.list  }} %}
       - action: call_api
         mode: parallel
         method: GET
-        name: fetchData_{{ customer }}
-        desc: Fetch orders for {{ customer }}
+        name: "fetchData_{{ customer }}"
+        desc: "Fetch orders for {{ customer }}"
         endpoint: "{{ environment.api_url }}/{{ customer }}"
         params:
           token: "{{ context.token }}"
         run:
-          {% for customer in {{ .result.  }} %}
           - action: call_api
+            loop: "for order in result"
             method: GET
-            name: fetchData_{{ customer }}
-            desc: Fetch orders for {{ customer }}
-            endpoint: "{{ environment.api_url }}/{{ customer }}"
+            name: "fetchOrder_{{ order }}"
+            desc: "Fetch order details for {{ customer }}"
+            endpoint: "{{ environment.api_url }}/{{ customer }}/orders/{{ order }}"
             params:
               token: "{{ context.token }}"
-          {% endfor %}
-      {% endfor %}
 
   - task: validate_orders
     run:
@@ -383,22 +406,18 @@ workbook:
 
 workflow:
   - step: fetch_data
-    # mode: sequential
-    # when: "{{ context.state == 'pending' }}"
+    loop: "for store in ['storeA', 'storeB']"
     run:
-      {% for store in ["storeA", "storeB"] %}
       - task: fetch_orders
-        until: "{{ results.fetch_orders is not none }}"
-      {% endfor %}
-
+        until: "results.fetch_orders is not none"
     next:
-        {% if results.fetch_orders is not none %}
-        [validate_data]
-        {% endif %}
+      - when: "results.fetch_orders is not none"
+        then: [validate_data, validate_data2]
+      - when: "results.fetch_orders is none"
+        then: [validate_data2]
 
-  {% if results.fetch_orders is not none %}
   - step: validate_data
-    # mode: parallel
+    when: "results.fetch_orders is not none"
     run:
       - task: validate_orders
       - action: audit_log
@@ -408,6 +427,18 @@ workflow:
         endpoint: "{{ environment.audit_url }}"
         params:
           step: validate_data
-  {% endif %}
+
+  - step: validate_data2
+    when: "results.fetch_orders is not none"
+    run:
+      - task: validate_orders
+      - action: audit_log
+        method: POST
+        name: logValidation
+        desc: Log validation results
+        endpoint: "{{ environment.audit_url }}"
+        params:
+          step: validate_data
+
 
 ```

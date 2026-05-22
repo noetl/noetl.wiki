@@ -23,6 +23,7 @@ in [`noetl/docs`](https://github.com/noetl/docs).
 |---|---|---|
 | [Event Store](event_store) | [`noetl/core/event_store/`](https://github.com/noetl/noetl/tree/main/noetl/core/event_store) | `EventStore` Protocol, `EventRecord` envelope, checksum rules, Postgres adapter behavior |
 | [Projection Store](projection_store) | [`noetl/core/projection_store/`](https://github.com/noetl/noetl/tree/main/noetl/core/projection_store) | `ProjectionStore` Protocol, DDL, version-monotonic upsert invariant, query API |
+| [Payload Store](payload_store) | [`noetl/core/payload_store/`](https://github.com/noetl/noetl/tree/main/noetl/core/payload_store) | `PayloadStore` Protocol + filesystem reference adapter (content-addressed, sharded, atomic writes). Cloud adapters land in follow-up rounds. |
 | [Storage](storage) | [`noetl/core/storage/`](https://github.com/noetl/noetl/tree/main/noetl/core/storage) | Tiered result store (memory/kv/disk/s3/gcs/db), `ResultRef`, backend registry, Arrow IPC helpers, Tier 1.5 cache |
 | [Messaging](messaging) | [`noetl/core/messaging/`](https://github.com/noetl/noetl/tree/main/noetl/core/messaging) | NATS JetStream primitives: `NATSCommandPublisher`, `NATSEventPublisher`, `NATSCommandSubscriber` |
 | [Cursor Drivers](cursor_drivers) | [`noetl/core/cursor_drivers/`](https://github.com/noetl/noetl/tree/main/noetl/core/cursor_drivers) | Pull-model `claim → process → release` registry + Postgres reference adapter (shared pool, `FOR UPDATE SKIP LOCKED`) |

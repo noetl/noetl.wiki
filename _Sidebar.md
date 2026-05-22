@@ -8,6 +8,7 @@
 **Core (`noetl/core/`)**
 - [Event Store](event_store)
 - [Projection Store](projection_store)
+- [Payload Store](payload_store)
 - [Storage](storage)
 - [Messaging](messaging)
 - [Cursor Drivers](cursor_drivers)

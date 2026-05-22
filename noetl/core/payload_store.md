@@ -146,6 +146,119 @@ that need fresh metadata reflected can pass it.
 Returns `True` if the blob was removed, `False` if it was already
 absent.
 
+## `S3PayloadStore`
+
+S3 / S3-compatible adapter implementing the same Protocol. Works
+against AWS S3 and any S3-compatible endpoint (MinIO, SeaweedFS in
+S3 mode, LocalStack) via the optional `endpoint_url` constructor
+arg.
+
+### Construction
+
+```python
+import boto3
+from noetl.core.payload_store import S3PayloadStore
+
+store = S3PayloadStore(
+    "my-bucket",
+    prefix="payloads/",          # optional namespace inside the bucket
+    region_name="us-east-1",
+    # endpoint_url="http://localhost:9000",   # for MinIO / SeaweedFS / LocalStack
+    # client=boto3.client("s3", ...),          # inject a pre-configured client
+)
+```
+
+Credentials come from the standard boto3 chain — env vars, IAM
+roles, instance profiles, AWS config files — unless an explicit
+client is injected. The adapter doesn't ship its own auth layer;
+NoETL's [Auth](auth) layer can mint the boto3 client out of band.
+
+### Key layout
+
+`<prefix>/<sha[0:2]>/<sha[2:4]>/<sha>` — same sharding shape as
+the filesystem reference. Leading and trailing slashes on the
+prefix are normalized away. A bucket with no prefix gets keys
+like `ab/cd/abcdef…`.
+
+### Metadata
+
+S3 native object metadata via the `Metadata=...` header on
+PutObject. No sidecar object — keeps the bucket layout flat.
+S3 metadata keys and values must be **ASCII**; the adapter
+validates and raises `ValueError` on non-ASCII input. Returned
+keys are lowercased by S3 — compare case-insensitively when
+verifying round-trips.
+
+### Dedup
+
+`store(payload)` calls `HeadObject` first. On 200 (object already
+present), the PutObject is skipped — content-addressing makes
+the byte sequence identical anyway. On 404, the PutObject runs.
+
+### Atomicity
+
+S3 PUT is intrinsically atomic at the object level; the adapter
+doesn't need temp + rename ceremony like the filesystem reference.
+
+### Delete semantics
+
+S3 `DeleteObject` is idempotent — returns success regardless of
+prior existence. The adapter calls `HeadObject` first to
+determine if a payload was actually present, then `DeleteObject`.
+Returns `True` if a payload was removed, `False` if already
+absent.
+
+### Async surface, sync backend
+
+The Protocol is async; internally the adapter calls sync
+boto3 + `asyncio.to_thread`. Same pattern as the filesystem
+reference. This trade buys testability (`moto.mock_aws` only
+intercepts sync boto3) and operational consistency. Each call
+consumes one thread from the default pool for the duration of
+the network round-trip.
+
+### S3-compatible endpoints
+
+- **MinIO**: `endpoint_url="http://minio:9000"`, set AWS
+  credentials to MinIO's access/secret in env or via injected
+  client.
+- **SeaweedFS in S3 mode**: same pattern, point at the
+  filer/gateway port.
+- **LocalStack**: `endpoint_url="http://localhost:4566"`.
+
+The adapter has no knowledge of the endpoint flavor — anything
+S3-API-compatible works.
+
+### Configuration table
+
+| Setting | Default | Effect |
+|---|---|---|
+| `bucket` | — (required) | Target S3 bucket. |
+| `prefix` | `""` | Namespace prefix. Leading/trailing `/` normalized away. |
+| `endpoint_url` | unset | Override for MinIO / SeaweedFS / LocalStack. |
+| `region_name` | unset | Used when constructing the default boto3 client. |
+| `default_content_type` | `application/octet-stream` | Used when `store(content_type=...)` is omitted or empty. |
+| `client` | unset | Pre-configured boto3 client; if `None`, one is built from the above. |
+
+## Compliance suite
+
+`tests/core/payload_store/test_compliance.py` exercises both
+adapters against the same Protocol contract via pytest
+parametrization. Every contract-level behavior (round-trip,
+dedup, missing-fetch, exists/delete toggle, metadata round-trip,
+default content type) runs once per adapter. Adding a new
+adapter means appending one fixture branch — the compliance
+suite is the long-term contract gate.
+
+S3-specific tests live in `tests/core/payload_store/test_s3.py`
+(key layout, prefix handling, dedup-skipping the PUT,
+non-ASCII metadata rejection, missing bucket propagation,
+object-metadata round-trip via raw boto3).
+
+`moto[s3]>=5.0` is a dev extra (`pyproject.toml`
+`[project.optional-dependencies].dev`). The S3 leg of the
+compliance suite skips cleanly when moto is absent.
+
 ## Usage
 
 ```python

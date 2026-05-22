@@ -233,21 +233,87 @@ extra work when a plan has content.
 
 ## Where the plan is used
 
-Today:
+Today (v2 spec Phase 6):
 
-- **Validation tooling** uses the plan to lint for unreachable
-  reducers, fan-outs without matching reduces, dangling targets.
+- **Engine transition layer** caches the plan on `ExecutionState`
+  via the `state.fanout_reduce_plan` lazy property and uses it to
+  annotate emitted commands. See [Engine integration](#engine-integration)
+  below.
+- **Register-time validation** runs `validate_fanout_reduce_plan`
+  during `DSLParser.parse` and surfaces advisory warnings via the
+  `noetl.core.dsl.engine.planner` logger (no failures — warnings
+  only).
 - **Replay tooling** uses the plan to checkpoint correctly at
   reduce boundaries.
 
 Planned:
 
+- **Reducer-wait semantics** — defer scheduling a reducer step
+  until all upstream commands terminate. Behavior change, deserves
+  its own round.
 - **Runtime stage opener** ([v2 spec Phase 4](https://github.com/noetl/docs/blob/main/docs/features/noetl_distributed_runtime_spec.md))
-  will open a [Frame](frames) stage at each fan-out and a reducer
-  stage at each reduce — using the plan as the static skeleton.
+  will pre-open [Frame](frames) stages at planned boundaries using
+  the same plan as the static skeleton.
 - **Scheduler integration** — the [Scheduler](scheduler) will use
   the plan's stage boundaries as the natural break points for
   resource-bound planning.
+
+## Engine integration
+
+The [DSL Engine](dsl_engine)'s transition layer wires the plan into
+command emission in two places:
+
+### `state.fanout_reduce_plan` — cached accessor
+
+```python
+class ExecutionState:
+    @property
+    def fanout_reduce_plan(self) -> FanoutReducePlan:
+        """Cached static fan-out/reduce plan."""
+        if self._fanout_reduce_plan is None:
+            self._fanout_reduce_plan = build_fanout_reduce_plan(self.playbook)
+        return self._fanout_reduce_plan
+```
+
+The plan is a pure function of `state.playbook`, so it's computed
+**once** per execution and reused across every fan-out transition.
+Saves measurable work on high-throughput PFT-style workloads where
+the engine evaluates many fan-outs per execution.
+
+### Command metadata
+
+When the engine emits commands for a step's successors, two
+annotation passes run:
+
+| Path | When it fires | Metadata key | Shape |
+|---|---|---|---|
+| `_annotate_fanout_reduce_commands` | `next.spec.mode == "inclusive"` with ≥2 targets matching a planned fan-out | `metadata["fanout_reduce"]` | `{planner_version: 1, fanout_step, fanout_targets, target_step, target_index, reduce_steps}` |
+| `_annotate_reducer_commands` | Any issued command whose `target_step` is a planned reducer | `metadata["planner_reducer"]` | `{planner_version: 1, reducer_step, upstream_steps, source_step}` |
+
+Both annotations are **static plan information** — they describe
+what the planner already knew about the playbook shape. They don't
+change runtime control flow; they let replay tooling, dashboards,
+and (later) the scheduler reason about commands without re-running
+the planner.
+
+### `validate_fanout_reduce_plan(playbook) -> list[str]`
+
+Advisory linter that surfaces structural anomalies:
+
+| Warning code | Trigger |
+|---|---|
+| `[fanout_no_reducer]` | Inclusive-mode fan-out with no reachable reducer. Often intentional, but worth flagging. |
+| `[reducer_orphan]` | Reducer with fewer than 2 upstream — defensive guard for callers that synthesize plans by hand. |
+
+Called from `DSLParser.parse` after Pydantic construction.
+Warnings are logged at WARNING level on the
+`noetl.core.dsl.engine.planner` logger; **never raises**. To
+inspect warnings programmatically:
+
+```python
+from noetl.core.dsl.engine.planner import validate_fanout_reduce_plan
+warnings = validate_fanout_reduce_plan(playbook)  # → list[str]
+```
 
 ## Side-effect-free guarantee
 

@@ -1,10 +1,17 @@
 **[Home](Home)**
 
-**Distributed runtime**
+**Core (`noetl/core/`)**
 - [Event Store](event_store)
 - [Projection Store](projection_store)
+- [Storage](storage)
+- [Messaging](messaging)
+
+**Workers (`noetl/`)**
 - [Outbox](outbox)
 - [Projector](projector)
+
+**Server API (`noetl/server/api/`)**
+- [Replay](replay)
 
 **External**
 - [noetl.dev](https://noetl.dev)

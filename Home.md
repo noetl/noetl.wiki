@@ -17,12 +17,27 @@ document lives at
 [`docs/features/noetl_distributed_runtime_spec.md`](https://github.com/noetl/docs/blob/main/docs/features/noetl_distributed_runtime_spec.md)
 in [`noetl/docs`](https://github.com/noetl/docs).
 
+### Core (`noetl/core/`)
+
 | Page | Mirrors | What it covers |
 |---|---|---|
 | [Event Store](event_store) | [`noetl/core/event_store/`](https://github.com/noetl/noetl/tree/main/noetl/core/event_store) | `EventStore` Protocol, `EventRecord` envelope, checksum rules, Postgres adapter behavior |
 | [Projection Store](projection_store) | [`noetl/core/projection_store/`](https://github.com/noetl/noetl/tree/main/noetl/core/projection_store) | `ProjectionStore` Protocol, DDL, version-monotonic upsert invariant, query API |
+| [Storage](storage) | [`noetl/core/storage/`](https://github.com/noetl/noetl/tree/main/noetl/core/storage) | Tiered result store (memory/kv/disk/s3/gcs/db), `ResultRef`, backend registry, Arrow IPC helpers, Tier 1.5 cache |
+| [Messaging](messaging) | [`noetl/core/messaging/`](https://github.com/noetl/noetl/tree/main/noetl/core/messaging) | NATS JetStream primitives: `NATSCommandPublisher`, `NATSEventPublisher`, `NATSCommandSubscriber` |
+
+### Workers (`noetl/`)
+
+| Page | Mirrors | What it covers |
+|---|---|---|
 | [Outbox](outbox) | [`noetl/outbox/`](https://github.com/noetl/noetl/tree/main/noetl/outbox) + [`noetl/core/outbox.py`](https://github.com/noetl/noetl/blob/main/noetl/core/outbox.py) | Transactional outbox publisher, retry/backoff, env vars, runbook |
 | [Projector](projector) | [`noetl/projector/`](https://github.com/noetl/noetl/tree/main/noetl/projector) + [`noetl/core/projector/`](https://github.com/noetl/noetl/tree/main/noetl/core/projector) | Out-of-process projection worker, sharding, metrics, runbook |
+
+### Server API (`noetl/server/api/`)
+
+| Page | Mirrors | What it covers |
+|---|---|---|
+| [Replay](replay) | [`noetl/server/api/replay/`](https://github.com/noetl/noetl/tree/main/noetl/server/api/replay) | `GET /api/replay/state`, `ReplayCutoff`, `fold_replay_state` kernel (shared with the projector) |
 
 ## Conventions
 

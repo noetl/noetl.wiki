@@ -28,6 +28,9 @@ in [`noetl/docs`](https://github.com/noetl/docs).
 | [Cursor Drivers](cursor_drivers) | [`noetl/core/cursor_drivers/`](https://github.com/noetl/noetl/tree/main/noetl/core/cursor_drivers) | Pull-model `claim → process → release` registry + Postgres reference adapter (shared pool, `FOR UPDATE SKIP LOCKED`) |
 | [Runtime Topology](topology) | [`noetl/core/runtime/topology.py`](https://github.com/noetl/noetl/blob/main/noetl/core/runtime/topology.py) | Worker locator URN scheme, locality distance, `placement_evaluation` |
 | [Retry](retry) | [`noetl/core/runtime/retry.py`](https://github.com/noetl/noetl/blob/main/noetl/core/runtime/retry.py) | Unified `when` / `then` retry + pagination policy (tool-agnostic, first-match) |
+| [Workflow](workflow) | [`noetl/core/workflow/`](https://github.com/noetl/noetl/tree/main/noetl/core/workflow) | `kind: playbook` (sub-playbooks), `kind: workbook` (reusable action catalog), loop result aggregation |
+| [DSL](dsl) | [`noetl/core/dsl/`](https://github.com/noetl/noetl/tree/main/noetl/core/dsl) | v10 canonical playbook format: top-level shape, models, arcs, policies, engine pipeline |
+| [DSL Render](render) | [`noetl/core/dsl/render.py`](https://github.com/noetl/noetl/blob/main/noetl/core/dsl/render.py) | `render_template`, `TaskResultProxy` for lazy result-store resolution, SQL-comment-aware rendering, filters |
 
 ### Workers (`noetl/`)
 

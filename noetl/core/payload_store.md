@@ -18,14 +18,18 @@ shape, parallel to:
 - **Cloud adapters:** `S3PayloadStore` (v2 spec phase 5 round 2 —
   AWS S3 + MinIO / SeaweedFS / LocalStack via `endpoint_url`),
   `GCSPayloadStore` (v2 spec phase 5 round 3 — Google Cloud
-  Storage via `google-cloud-storage`).
-- **Phase:** v2 distributed-runtime spec phase 5. Rounds 1–3
-  complete (port + filesystem + S3 + GCS). Azure Blob and
-  SeaweedFS-native adapters land in subsequent rounds. Existing
-  callers (the [storage](storage) tier, the [Event Store](event_store)
-  envelope's `payload_ref` field) are **not yet migrated** — they
-  stay on TempStore until a future round wires them through the
-  port.
+  Storage via `google-cloud-storage`),
+  `AzureBlobPayloadStore` (v2 spec phase 5 round 4 — Azure Blob
+  Storage via `azure-storage-blob`).
+- **Phase:** v2 distributed-runtime spec phase 5. Rounds 1–4
+  complete (port + filesystem + S3 + GCS + Azure). SeaweedFS is
+  covered by `S3PayloadStore` in S3-mode (see the
+  [SeaweedFS](#seaweedfs) section). The
+  [Event Store](event_store) envelope's `payload_ref` typed
+  binding remains for round 5. Existing callers (the
+  [storage](storage) tier, the `payload_ref` field on event
+  records) are **not yet migrated** — they stay on TempStore
+  until a future round wires them through the port.
 
 ## Why a port, given Storage already exists
 
@@ -327,6 +331,153 @@ duration of the network round-trip.
 | `default_content_type` | `application/octet-stream` | Used when `store(content_type=...)` is omitted or empty. |
 | `client` | unset | Pre-configured `google.cloud.storage.Client`; if `None`, one is built from the above. |
 
+## `AzureBlobPayloadStore`
+
+Azure Blob Storage adapter implementing the same Protocol. Wraps
+`azure-storage-blob` (sync SDK) through `asyncio.to_thread` —
+same canonical cloud-adapter pattern as the S3 and GCS adapters.
+
+### Construction
+
+```python
+from azure.identity import DefaultAzureCredential
+from noetl.core.payload_store import AzureBlobPayloadStore
+
+# Standard Azure AD auth (managed identity / workload identity / az login)
+store = AzureBlobPayloadStore(
+    "my-container",
+    prefix="payloads/",                                       # optional namespace
+    account_url="https://myaccount.blob.core.windows.net",
+    credential=DefaultAzureCredential(),
+)
+
+# Or via a full connection string (handy for local Azurite work)
+store = AzureBlobPayloadStore(
+    "my-container",
+    connection_string="DefaultEndpointsProtocol=...;AccountKey=...",
+)
+
+# Or with a pre-built BlobServiceClient
+# store = AzureBlobPayloadStore("my-container", client=BlobServiceClient(...))
+```
+
+Exactly one of `client`, `connection_string`, or `account_url`
+(typically paired with a `credential`) must be provided —
+otherwise the constructor raises `ValueError`. Credentials come
+from the standard Azure auth chain via `azure-identity` unless
+an explicit credential or connection string is passed.
+
+### Key layout
+
+`<prefix>/<sha[0:2]>/<sha[2:4]>/<sha>` — same sharding shape as
+the filesystem, S3, and GCS adapters. Leading and trailing
+slashes on the prefix are normalized away.
+
+### URI shape
+
+`azure://<account>/<container>/<key>` when the account name is
+derivable from the `BlobServiceClient` (typical case), else
+`azure://<container>/<key>`. The scheme is fixed; parsers
+should split on the first two `/` after the scheme.
+
+### Metadata
+
+Azure Blob custom metadata via the `metadata=` kwarg on
+`upload_blob`, surfaced through `x-ms-meta-*` headers. **Keys
+must be valid C# identifiers** (ASCII letters / digits /
+underscore, must start with a letter or underscore). Values
+must be ASCII. The adapter validates at the boundary and
+raises `ValueError` on either constraint.
+
+### Content type
+
+Sent as `ContentSettings(content_type=...)` on the `upload_blob`
+call. The adapter wraps the requested content type internally;
+callers pass a plain string.
+
+### Dedup
+
+`store(payload)` calls `BlobClient.exists()` first. On `True`,
+`upload_blob` is skipped — content-addressing makes the byte
+sequence identical anyway. On `False`, `upload_blob` runs.
+
+### Atomicity
+
+Azure Blob `upload_blob` is intrinsically atomic at the blob
+level for payloads up to the single-shot upload size limit; the
+adapter doesn't need temp + rename ceremony.
+
+### Delete semantics
+
+`BlobClient.delete_blob()` raises `ResourceNotFoundError` on
+missing keys instead of returning a boolean. The adapter calls
+`BlobClient.exists()` first to determine if a payload was
+actually present, then `delete_blob()`. Returns `True` if a
+payload was removed, `False` if already absent.
+
+### Async surface, sync backend
+
+The Protocol is async; internally the adapter calls sync
+`azure-storage-blob` + `asyncio.to_thread`. The SDK ships an
+`aio` submodule but using it would force aio-aware testing
+infrastructure and risk a repeat of the round-2 aioboto3/moto
+trap. Sync + thread bridging is the canonical cloud-adapter
+pattern in NoETL — same shape as the S3 and GCS adapters.
+
+### Configuration table
+
+| Setting | Default | Effect |
+|---|---|---|
+| `container` | — (required) | Target Azure Blob container. |
+| `prefix` | `""` | Namespace prefix. Leading/trailing `/` normalized away. |
+| `account_url` | unset | e.g. `https://<account>.blob.core.windows.net`. Used with `credential` to build the default client. |
+| `credential` | unset | `TokenCredential` (typically `DefaultAzureCredential`), account key, or SAS token. |
+| `connection_string` | unset | Full Azure storage connection string. Takes precedence over `account_url` + `credential` when both are set. |
+| `default_content_type` | `application/octet-stream` | Used when `store(content_type=...)` is omitted or empty. |
+| `client` | unset | Pre-configured `BlobServiceClient`; if `None`, one is built from the above. |
+
+## SeaweedFS
+
+[SeaweedFS](https://github.com/seaweedfs/seaweedfs) exposes an
+S3-compatible API on its filer / S3 gateway port (default
+`8333`). NoETL covers SeaweedFS via `S3PayloadStore` with
+`endpoint_url` — **no dedicated adapter is needed**.
+
+### Recipe
+
+```python
+import boto3
+from noetl.core.payload_store import S3PayloadStore
+
+store = S3PayloadStore(
+    "my-bucket",
+    endpoint_url="http://seaweedfs:8333",
+    region_name="us-east-1",                # SeaweedFS ignores the region but boto3 expects one
+    # client=boto3.client("s3", aws_access_key_id=..., aws_secret_access_key=..., endpoint_url=..., region_name=...),
+)
+```
+
+### Credentials
+
+SeaweedFS validates credentials against whatever access/secret
+pair the S3 gateway is configured for (`-s3.config` flag on
+`weed s3`). Pass them through the standard boto3 chain
+(env vars `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`) or
+inject a fully-configured `boto3.client("s3", ...)`. If the
+gateway runs in dev mode without IAM, any non-empty pair will
+do.
+
+### Native HTTP API
+
+SeaweedFS also exposes a native HTTP API on its filer port
+(default `8888`) with its own GET / PUT / DELETE semantics.
+The S3-mode path covers the common case; a dedicated
+`SeaweedFSPayloadStore` would only be worth building if the
+S3-mode integration falls short of something specific (e.g.
+the native API exposes per-file replication factor controls
+that the S3 API doesn't surface). **Not implemented at this
+time.**
+
 ## Compliance suite
 
 `tests/core/payload_store/test_compliance.py` exercises both
@@ -343,14 +494,16 @@ non-ASCII metadata rejection, missing bucket propagation,
 object-metadata round-trip via raw boto3).
 
 GCS-specific tests live in `tests/core/payload_store/test_gcs.py`
-and use `unittest.mock` to stub the
-`google.cloud.storage.Client → Bucket → Blob` chain. The GCS
-adapter is **not yet wired into the parametrized compliance
+and Azure-specific tests in
+`tests/core/payload_store/test_azure.py`. Both use
+`unittest.mock` to stub the SDK client → container → blob chain.
+Neither adapter is **yet wired into the parametrized compliance
 fixture** because there is no in-process equivalent of
-`moto.mock_aws` for GCS (`fake-gcs-server` is a process-based
-emulator binary, not a Python decorator). Once an emulator
-fixture lands (deferred to a future round), the GCS leg can
-join the parametrized run.
+`moto.mock_aws` for either backend (`fake-gcs-server` and
+Azurite are both process-based emulator binaries, not Python
+decorators). Once an emulator fixture lands (deferred to a
+future test-infra round), both legs can join the parametrized
+run with shared harness code.
 
 `moto[s3]>=5.0` is a dev extra (`pyproject.toml`
 `[project.optional-dependencies].dev`). The S3 leg of the
@@ -390,8 +543,9 @@ event_store        projection_store     payload_store          ← three ports
 Postgres ref     Postgres ref      Filesystem ref               ← reference adapters
                                   + S3PayloadStore             ← cloud adapters (round 2)
                                   + GCSPayloadStore            ← cloud adapters (round 3)
-                                  (Azure Blob /
-                                   SeaweedFS — future)
+                                  + AzureBlobPayloadStore      ← cloud adapters (round 4)
+                                  (SeaweedFS → S3 mode;
+                                   native HTTP API future)
 
                        │
                        ▼

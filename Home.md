@@ -41,6 +41,14 @@ in [`noetl/docs`](https://github.com/noetl/docs).
 | [Scheduler](scheduler) | [`noetl/core/scheduler/`](https://github.com/noetl/noetl/tree/main/noetl/core/scheduler) | CP-SAT-based step scheduler: DAG + resource caps → start/end times. Planner live; dispatcher stub |
 | [Utils](utils) | [`noetl/core/utils/`](https://github.com/noetl/noetl/tree/main/noetl/core/utils) | Shared helpers (currently auth-normalize re-exports); dependency-free utilities only |
 
+### Entry points
+
+| Page | Mirrors | What it covers |
+|---|---|---|
+| [CLI](cli) | [`noetl/cli_wrapper.py`](https://github.com/noetl/noetl/blob/main/noetl/cli_wrapper.py) + [`noetl/install.py`](https://github.com/noetl/noetl/blob/main/noetl/install.py) | Python console-script wrapper around the Rust CLI binary; bundled-binary resolution chain |
+| [Server App](server_app) | [`noetl/server/__main__.py`](https://github.com/noetl/noetl/blob/main/noetl/server/__main__.py) + [`noetl/server/app.py`](https://github.com/noetl/noetl/blob/main/noetl/server/app.py) | FastAPI server: `create_app`, lifespan hooks (DB pool, command reaper, auto-resume, batch acceptor), uvicorn config, access-log filtering, `RuntimeLease` |
+| [Worker](worker) | [`noetl/worker/`](https://github.com/noetl/noetl/tree/main/noetl/worker) | Long-running NATS-driven worker: per-message handling pipeline, adaptive concurrency, runtime registry heartbeat, full module map, multi-pool sharding |
+
 ### Workers (`noetl/`)
 
 | Page | Mirrors | What it covers |

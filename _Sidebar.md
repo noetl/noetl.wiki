@@ -1,5 +1,10 @@
 **[Home](Home)**
 
+**Entry points**
+- [CLI](cli)
+- [Server App](server_app)
+- [Worker](worker)
+
 **Core (`noetl/core/`)**
 - [Event Store](event_store)
 - [Projection Store](projection_store)

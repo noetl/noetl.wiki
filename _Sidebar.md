@@ -42,10 +42,15 @@
 - [Python](python)
 - [Shell](shell)
 - [DuckDB](duckdb)
+- [DuckLake](ducklake)
 - [GCS](gcs)
 - [Container](container)
 - [NATS](nats)
 - [MCP](mcp)
+- [Snowflake](snowflake)
+- [Transfer](transfer)
+- [Agent](agent)
+- [Artifact](artifact)
 
 **External**
 - [noetl.dev](https://noetl.dev)

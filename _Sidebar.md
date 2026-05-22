@@ -5,6 +5,8 @@
 - [Projection Store](projection_store)
 - [Storage](storage)
 - [Messaging](messaging)
+- [Cursor Drivers](cursor_drivers)
+- [Runtime Topology](topology)
 
 **Workers (`noetl/`)**
 - [Outbox](outbox)
@@ -18,6 +20,9 @@
 **Server runtime (`noetl/server/`)**
 - [Command Reaper](command_reaper)
 - [Recovery: Auto-Resume](recovery_autoresume)
+
+**Policy (`noetl/`)**
+- [Claim Policy](claim_policy)
 
 **External**
 - [noetl.dev](https://noetl.dev)

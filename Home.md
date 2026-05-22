@@ -25,6 +25,8 @@ in [`noetl/docs`](https://github.com/noetl/docs).
 | [Projection Store](projection_store) | [`noetl/core/projection_store/`](https://github.com/noetl/noetl/tree/main/noetl/core/projection_store) | `ProjectionStore` Protocol, DDL, version-monotonic upsert invariant, query API |
 | [Storage](storage) | [`noetl/core/storage/`](https://github.com/noetl/noetl/tree/main/noetl/core/storage) | Tiered result store (memory/kv/disk/s3/gcs/db), `ResultRef`, backend registry, Arrow IPC helpers, Tier 1.5 cache |
 | [Messaging](messaging) | [`noetl/core/messaging/`](https://github.com/noetl/noetl/tree/main/noetl/core/messaging) | NATS JetStream primitives: `NATSCommandPublisher`, `NATSEventPublisher`, `NATSCommandSubscriber` |
+| [Cursor Drivers](cursor_drivers) | [`noetl/core/cursor_drivers/`](https://github.com/noetl/noetl/tree/main/noetl/core/cursor_drivers) | Pull-model `claim → process → release` registry + Postgres reference adapter (shared pool, `FOR UPDATE SKIP LOCKED`) |
+| [Runtime Topology](topology) | [`noetl/core/runtime/topology.py`](https://github.com/noetl/noetl/blob/main/noetl/core/runtime/topology.py) | Worker locator URN scheme, locality distance, `placement_evaluation` |
 
 ### Workers (`noetl/`)
 
@@ -47,6 +49,12 @@ in [`noetl/docs`](https://github.com/noetl/docs).
 |---|---|---|
 | [Command Reaper](command_reaper) | [`noetl/server/command_reaper.py`](https://github.com/noetl/noetl/blob/main/noetl/server/command_reaper.py) | Periodic re-publish of orphaned / stranded `noetl.command` rows via RuntimeLease |
 | [Recovery: Auto-Resume](recovery_autoresume) | server startup hooks | Readiness-gated automatic restart of interrupted parent executions |
+
+### Policy (`noetl/`)
+
+| Page | Mirrors | What it covers |
+|---|---|---|
+| [Claim Policy](claim_policy) | [`noetl/claim_policy.py`](https://github.com/noetl/noetl/blob/main/noetl/claim_policy.py) | `decide_reclaim_for_existing_claim` — pure arbitration function with full reason / retry_reason taxonomy |
 
 ## Conventions
 

@@ -12,6 +12,12 @@
 
 **Server API (`noetl/server/api/`)**
 - [Replay](replay)
+- [Frames](frames)
+- [Batch Events API](batch_events_async)
+
+**Server runtime (`noetl/server/`)**
+- [Command Reaper](command_reaper)
+- [Recovery: Auto-Resume](recovery_autoresume)
 
 **External**
 - [noetl.dev](https://noetl.dev)

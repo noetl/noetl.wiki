@@ -38,6 +38,15 @@ in [`noetl/docs`](https://github.com/noetl/docs).
 | Page | Mirrors | What it covers |
 |---|---|---|
 | [Replay](replay) | [`noetl/server/api/replay/`](https://github.com/noetl/noetl/tree/main/noetl/server/api/replay) | `GET /api/replay/state`, `ReplayCutoff`, `fold_replay_state` kernel (shared with the projector) |
+| [Frames](frames) | [`noetl/server/api/frames/`](https://github.com/noetl/noetl/tree/main/noetl/server/api/frames) | Frame claim / heartbeat / commit endpoints; lease-based row-window processing (Phase 1) |
+| [Batch Events API](batch_events_async) | [`noetl/server/api/events/`](https://github.com/noetl/noetl/tree/main/noetl/server/api/events) | Async acceptance flow for `POST /api/events/batch`, status polling, SSE stream |
+
+### Server runtime (`noetl/server/`)
+
+| Page | Mirrors | What it covers |
+|---|---|---|
+| [Command Reaper](command_reaper) | [`noetl/server/command_reaper.py`](https://github.com/noetl/noetl/blob/main/noetl/server/command_reaper.py) | Periodic re-publish of orphaned / stranded `noetl.command` rows via RuntimeLease |
+| [Recovery: Auto-Resume](recovery_autoresume) | server startup hooks | Readiness-gated automatic restart of interrupted parent executions |
 
 ## Conventions
 

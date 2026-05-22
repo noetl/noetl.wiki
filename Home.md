@@ -1,23 +1,55 @@
-# Welcome to the NoETL wiki!
+# NoETL Wiki
 
-**NoETL** is a framework to manage, automate and execute predefined processes in the distributed environment that could be run in parallel.
+Operator and developer reference for the NoETL platform. Pages mirror
+the code package layout in [`noetl/noetl`](https://github.com/noetl/noetl/tree/main/noetl)
+so a topic can be found by walking the same tree as the source.
 
-Architecture of NoETL actively supports two main verticals of __DevOps__ and __Data Analytics__ routines - **Infrastructure** and **Data Processing**. 
+The published user-facing docs live at **https://noetl.dev**. This wiki
+is the internal-style reference: deeper detail on internal contracts,
+operational runbooks, and decisions that don't belong in the polished
+site.
 
-* **Infrastructure** is used to provision VMs in the cloud, install and configure application servers, frameworks and web services, deploy software components like databases (RDBMS, NoSQL) and so on.
+## Distributed runtime components
 
-* **Data processing** is used for batch or streaming data pipelines, where NoETL functionality is in use, like submit hadoop/spark application jobs, get from/put to files on sftp, “export to”/”import from” databases, handle complicated logic of the streaming data processing.
+Reference docs for the event-sourced, projection-backed runtime
+(v2 distributed-runtime spec phases 0–2). The authoritative design
+document lives at
+[`docs/features/noetl_distributed_runtime_spec.md`](https://github.com/noetl/docs/blob/main/docs/features/noetl_distributed_runtime_spec.md)
+in [`noetl/docs`](https://github.com/noetl/docs).
 
+| Page | Mirrors | What it covers |
+|---|---|---|
+| [Event Store](event_store) | [`noetl/core/event_store/`](https://github.com/noetl/noetl/tree/main/noetl/core/event_store) | `EventStore` Protocol, `EventRecord` envelope, checksum rules, Postgres adapter behavior |
+| [Projection Store](projection_store) | [`noetl/core/projection_store/`](https://github.com/noetl/noetl/tree/main/noetl/core/projection_store) | `ProjectionStore` Protocol, DDL, version-monotonic upsert invariant, query API |
+| [Outbox](outbox) | [`noetl/outbox/`](https://github.com/noetl/noetl/tree/main/noetl/outbox) + [`noetl/core/outbox.py`](https://github.com/noetl/noetl/blob/main/noetl/core/outbox.py) | Transactional outbox publisher, retry/backoff, env vars, runbook |
+| [Projector](projector) | [`noetl/projector/`](https://github.com/noetl/noetl/tree/main/noetl/projector) + [`noetl/core/projector/`](https://github.com/noetl/noetl/tree/main/noetl/core/projector) | Out-of-process projection worker, sharding, metrics, runbook |
 
-# Overview
-- [NoETL](https://github.com/noetl/noetl/wiki/NoETL)
-- [JSON Configuration File](https://github.com/noetl/noetl/wiki/JSON-Configuration-File)
-- [NoETL Log Files](https://github.com/noetl/noetl/wiki/NoETL-Log-Files)
-- [User Interface Layout](https://github.com/noetl/noetl/wiki/User-Interface-Layout)
-- [Functions](https://github.com/noetl/noetl/wiki/Functions)
+## Conventions
 
-[GoNoEtl active development pages](https://github.com/noetl/noetl/wiki/GoNoEtl) 
-- [k8s PoC SoW](https://github.com/noetl/noetl/wiki/k8s-poc-sow)
-- [POC](https://github.com/noetl/noetl/wiki/NoETL-k8s-SOW-POC)
-- [Config proposal](https://github.com/noetl/noetl/wiki/Config-proposal.md)
-- [REST](https://github.com/noetl/noetl/wiki/REST)
+- **Page filenames mirror code paths.** A page at `noetl/core/event_store.md`
+  documents the code package at `noetl/core/event_store/`. GitHub wiki
+  URLs surface only the page basename, so the page above resolves to
+  `wiki/event_store`.
+- **Source links use full GitHub URLs** to `noetl/noetl@main`, since the
+  wiki is a separate repository from the code.
+- **Inter-wiki links use page basenames**, e.g. `[Outbox](outbox)`. They
+  resolve regardless of which subdirectory the target page lives in.
+
+## Contributing
+
+The wiki is a normal Git repository at
+`git@github.com:noetl/noetl.wiki.git`. Clone it next to the main repo,
+add or edit pages, commit, and push. Changes appear immediately on
+`https://github.com/noetl/noetl/wiki`.
+
+```bash
+git clone git@github.com:noetl/noetl.wiki.git
+cd noetl.wiki
+# edit pages
+git add . && git commit -m "wiki: update event_store page"
+git push
+```
+
+Keep code documentation **out** of the code package folders (no
+`README.md` under `noetl/core/*/`). Documentation lives here so the
+code tree stays focused on code.

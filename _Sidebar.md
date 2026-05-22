@@ -1,5 +1,12 @@
-- [NoETL](https://github.com/noetl/noetl/wiki/NoETL)
-- [JSON Configuration File](https://github.com/noetl/noetl/wiki/JSON-Configuration-File)
-- [NoETL Log Files](https://github.com/noetl/noetl/wiki/NoETL-Log-Files)
-- [User Interface Layout](https://github.com/noetl/noetl/wiki/User-Interface-Layout)
-- [Functions](https://github.com/noetl/noetl/wiki/Functions)
+**[Home](Home)**
+
+**Distributed runtime**
+- [Event Store](event_store)
+- [Projection Store](projection_store)
+- [Outbox](outbox)
+- [Projector](projector)
+
+**External**
+- [noetl.dev](https://noetl.dev)
+- [Distributed runtime spec](https://github.com/noetl/docs/blob/main/docs/features/noetl_distributed_runtime_spec.md)
+- [Source: noetl/noetl](https://github.com/noetl/noetl)

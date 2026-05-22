@@ -83,6 +83,11 @@ executor calling convention and result envelope — see
 | [Postgres](postgres) | [`noetl/tools/postgres/`](https://github.com/noetl/noetl/tree/main/noetl/tools/postgres) | `kind: postgres` — credential resolution, multi-statement SQL, shared pool, pg_code-aware retry |
 | [Python](python) | [`noetl/tools/python/`](https://github.com/noetl/noetl/tree/main/noetl/tools/python) | `kind: python` — inline / base64 / script code, hot-pluggable deps (sys_path / venv_path / packages), credential-as-env auth |
 | [Shell](shell) | [`noetl/tools/shell/`](https://github.com/noetl/noetl/tree/main/noetl/tools/shell) | `kind: shell` — `/bin/sh -c`, env hygiene, per-command timeout, failure-aware aggregation |
+| [DuckDB](duckdb) | [`noetl/tools/duckdb/`](https://github.com/noetl/noetl/tree/main/noetl/tools/duckdb) | `kind: duckdb` — embedded analytics, ATTACH PG/MySQL/SQLite, GCS/S3 via httpfs, auto extension install |
+| [GCS](gcs) | [`noetl/tools/gcs/`](https://github.com/noetl/noetl/tree/main/noetl/tools/gcs) | `kind: gcs` — focused single-file upload to Google Cloud Storage |
+| [Container](container) | [`noetl/tools/container/`](https://github.com/noetl/noetl/tree/main/noetl/tools/container) | `kind: container` — Kubernetes Job execution with GPU/resource specs, ConfigMap-mounted scripts |
+| [NATS](nats) | [`noetl/tools/nats/`](https://github.com/noetl/noetl/tree/main/noetl/tools/nats) | `kind: nats` — K/V, Object Store, JetStream non-blocking operations |
+| [MCP](mcp) | [`noetl/tools/mcp/`](https://github.com/noetl/noetl/tree/main/noetl/tools/mcp) | `kind: mcp` — JSON-RPC client for MCP servers (health / tools/list / tools/call) |
 
 ## Conventions
 

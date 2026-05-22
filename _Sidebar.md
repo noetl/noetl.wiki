@@ -41,6 +41,11 @@
 - [Postgres](postgres)
 - [Python](python)
 - [Shell](shell)
+- [DuckDB](duckdb)
+- [GCS](gcs)
+- [Container](container)
+- [NATS](nats)
+- [MCP](mcp)
 
 **External**
 - [noetl.dev](https://noetl.dev)

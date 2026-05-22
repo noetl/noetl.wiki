@@ -31,6 +31,9 @@ in [`noetl/docs`](https://github.com/noetl/docs).
 | [Workflow](workflow) | [`noetl/core/workflow/`](https://github.com/noetl/noetl/tree/main/noetl/core/workflow) | `kind: playbook` (sub-playbooks), `kind: workbook` (reusable action catalog), loop result aggregation |
 | [DSL](dsl) | [`noetl/core/dsl/`](https://github.com/noetl/noetl/tree/main/noetl/core/dsl) | v10 canonical playbook format: top-level shape, models, arcs, policies, engine pipeline |
 | [DSL Render](render) | [`noetl/core/dsl/render.py`](https://github.com/noetl/noetl/blob/main/noetl/core/dsl/render.py) | `render_template`, `TaskResultProxy` for lazy result-store resolution, SQL-comment-aware rendering, filters |
+| [Runtime](runtime) | [`noetl/core/runtime/`](https://github.com/noetl/noetl/tree/main/noetl/core/runtime) | Side-effect-free runtime utilities: `sql_split`, package overview, skeleton module map |
+| [Runtime Execution](execution_runtime) | [`noetl/core/runtime/execution.py`](https://github.com/noetl/noetl/blob/main/noetl/core/runtime/execution.py) | `execute_task` dispatcher: tool-type resolution, dispatch table, sync↔async bridge, `ResultWrapper` |
+| [Runtime Events](runtime_events) | [`noetl/core/runtime/events.py`](https://github.com/noetl/noetl/blob/main/noetl/core/runtime/events.py) | `report_event` / `report_event_async`: worker→server batch-events POST, metadata enrichment, locator/locality auto-fill |
 
 ### Workers (`noetl/`)
 

@@ -131,6 +131,50 @@ config fails fast at startup, not at first message.
 - Events with no `execution_id` are tagged `unshardable`, counted in
   metrics, and ACKed without folding. They never produce projection rows.
 
+## Frame projections
+
+When the folded state contains a non-empty `frames` surface (i.e.,
+the batch carries `frame.*` events or events with `meta.frame_id`),
+the projector also writes **per-frame** projection records in
+addition to the per-execution one. Lets the GUI, ops dashboards,
+and the [Frames API](frames) tooling read individual frame state
+directly without fanning out from the execution record.
+
+### Record shape
+
+| Field | Value |
+|---|---|
+| `projection_id` | `frame/<frame_id>/<projection>` (e.g., `frame/4242/all`). |
+| `projection_type` | `replay_state:frame:<projection>`. |
+| `tenant_id` / `organization_id` / `execution_id` | Carried from the originating events. |
+| `version` | Max `stream_version` (or `event_id` fallback) across this frame's events in the batch. |
+| `source_event_id` | Last `event_id` for the frame. |
+| `state` | `{frame_id, stage_id, parent_frame_id, frame: <fold slice>, projection_checksums, upcaster_registry_digest}`. The `frame` block is the per-frame slice from `fold_replay_state`'s `state["frames"][frame_id]`. |
+| `meta` | `event_count`, `event_time_watermark`, `projected_at`, `projection_lag_ms`, `frame_id`, `stage_id`, `command_id`, `parent_frame_id`, `frame_status`, plus the standard `projector` / `projection_checksums` / `source_event_id` keys. |
+
+The fold itself runs **once** per execution — frame slices are
+extracted from `state["frames"]` after the fold completes, so per-frame
+checksums stay consistent with the per-execution checksum bundle and
+double folding is avoided.
+
+### Monotonic upserts
+
+The [projection store's](projection_store) version check applies
+per-frame too: a stale `frame.dispatched` event that arrives *after*
+a `frame.committed` write doesn't overwrite the row. Late writes are
+counted in `noetl_projector_frame_projection_stale_records_total`.
+
+### Additive behavior
+
+Per-frame writes are **additive** — the per-execution record is
+unchanged and always written when the batch has any execution events.
+Operators don't need a second projector worker for the frame surface.
+
+If a deployment specifically doesn't want frame projections (e.g.,
+storage-bound) it can set the projector's `projection` configuration
+to `execution`, which causes the fold to return an empty
+`state["frames"]` and skips per-frame writes entirely.
+
 ## Metrics
 
 When `--metrics-port` / `NOETL_PROJECTOR_METRICS_PORT` is set, an HTTP
@@ -149,8 +193,10 @@ server runs in a daemon thread exposing:
 |---|---|---|
 | `noetl_projector_notifications_total` | counter | NATS notifications handled. |
 | `noetl_projector_events_owned_total` / `_unowned_total` / `_unshardable_total` | counter | Shard-routing breakdown. |
-| `noetl_projector_projection_records_total` | counter | Projections actually written (stale replays excluded). |
-| `noetl_projector_projection_stale_records_total` | counter | Projection groups whose write was dropped because a newer version exists. |
+| `noetl_projector_projection_records_total` | counter | Per-execution projections actually written (stale replays excluded). |
+| `noetl_projector_projection_stale_records_total` | counter | Per-execution groups whose write was dropped because a newer version exists. |
+| `noetl_projector_frame_projection_records_total` | counter | Per-frame projections actually written. |
+| `noetl_projector_frame_projection_stale_records_total` | counter | Per-frame writes dropped by the monotonic upsert. |
 | `noetl_projector_errors_total` / `_decode_errors_total` / `_projection_errors_total` | counter | Failure classes. |
 | `noetl_projector_acknowledged_notifications_total` / `_redelivery_requests_total` / `_terminated_notifications_total` | counter | Subscriber terminal actions. |
 | `noetl_projector_last_projection_lag_milliseconds` | gauge | Latest fold's lag from event-time watermark to write time. |

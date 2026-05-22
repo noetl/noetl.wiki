@@ -34,6 +34,12 @@ in [`noetl/docs`](https://github.com/noetl/docs).
 | [Runtime](runtime) | [`noetl/core/runtime/`](https://github.com/noetl/noetl/tree/main/noetl/core/runtime) | Side-effect-free runtime utilities: `sql_split`, package overview, skeleton module map |
 | [Runtime Execution](execution_runtime) | [`noetl/core/runtime/execution.py`](https://github.com/noetl/noetl/blob/main/noetl/core/runtime/execution.py) | `execute_task` dispatcher: tool-type resolution, dispatch table, sync↔async bridge, `ResultWrapper` |
 | [Runtime Events](runtime_events) | [`noetl/core/runtime/events.py`](https://github.com/noetl/noetl/blob/main/noetl/core/runtime/events.py) | `report_event` / `report_event_async`: worker→server batch-events POST, metadata enrichment, locator/locality auto-fill |
+| [Script Resolver](script) | [`noetl/core/script/`](https://github.com/noetl/noetl/tree/main/noetl/core/script) | External script loading (file / gcs / s3 / http / inline); used by Python + Container tools |
+| [DB Pool](db) | [`noetl/core/db/`](https://github.com/noetl/noetl/tree/main/noetl/core/db) | Server-side Postgres pools — main + background; **don't import from worker step code** |
+| [Session Store](session) | [`noetl/core/session/`](https://github.com/noetl/noetl/tree/main/noetl/core/session) | NATS K/V session cache with Postgres fallback, optimistic concurrency, TTL-aligned expiry |
+| [Cache](cache) | [`noetl/core/cache/`](https://github.com/noetl/noetl/tree/main/noetl/core/cache) | NATS K/V cache for **execution-state metadata only** (1MB limit; never result data) |
+| [Scheduler](scheduler) | [`noetl/core/scheduler/`](https://github.com/noetl/noetl/tree/main/noetl/core/scheduler) | CP-SAT-based step scheduler: DAG + resource caps → start/end times. Planner live; dispatcher stub |
+| [Utils](utils) | [`noetl/core/utils/`](https://github.com/noetl/noetl/tree/main/noetl/core/utils) | Shared helpers (currently auth-normalize re-exports); dependency-free utilities only |
 
 ### Workers (`noetl/`)
 

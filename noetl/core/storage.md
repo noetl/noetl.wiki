@@ -146,14 +146,74 @@ Media types are exported as `ARROW_STREAM_MEDIA_TYPE`
 ## Tier 1.5 — IPC shared-memory cache
 
 [`ArrowIpcSharedMemoryCache`](https://github.com/noetl/noetl/blob/main/noetl/core/storage/ipc_cache.py)
-is a placeholder cache for the v2 distributed-runtime spec's **Tier 1.5
-zero-copy data plane**: when producer and consumer are on the same host,
-the producing worker can stage an Arrow RecordBatch in shared memory and
-embed an `IpcHint` in the `PayloadReference`. The consumer attempts the
-zero-copy path first and falls back to durable Tier 3 if the segment
-isn't available. The full Tier 1.5 wiring is still in flight — see the
-[distributed runtime spec](https://github.com/noetl/docs/blob/main/docs/features/noetl_distributed_runtime_spec.md)
-Phase 3.
+implements the v2 distributed-runtime spec's **Tier 1.5 zero-copy
+data plane**. The data plane is **live as of v2.91.x** — producer
+and consumer wiring + graceful fallback work today; ongoing Phase 3
+work is observability and broader producer adoption.
+
+### How it works
+
+- The producing worker (e.g.
+  [`cursor_worker.py`](https://github.com/noetl/noetl/blob/main/noetl/worker/cursor_worker.py))
+  stages an Arrow RecordBatch in shared memory via
+  `ArrowIpcSharedMemoryCache.put_arrow_ipc(payload, schema_digest=…)`.
+  The call returns an `IpcHint(shm_name, byte_length, lease_expires_at,
+  node_id, producer, schema_digest, row_count, media_type)`.
+- The worker writes the same payload to the durable tier (S3 / GCS
+  / disk) and embeds the `IpcHint` in `ResultRef.ipc` alongside the
+  durable `ref`.
+- The consuming worker resolves the `ResultRef` through the storage
+  layer; [`TempStore.get_ipc_bytes`](https://github.com/noetl/noetl/blob/main/noetl/core/storage/result_store.py#L450)
+  attempts the shared-memory read first
+  (`ArrowIpcSharedMemoryCache.get(hint)`) and falls back to the
+  durable tier when:
+  - The hint is expired (`IpcHint.is_expired()`).
+  - The hint belongs to a different node (cross-node consumption).
+  - The shared-memory segment was evicted or unlinked.
+- Per-segment lease defaults to 60 seconds
+  (`NOETL_IPC_LEASE_SECONDS`). Cache budget defaults to 256 MiB
+  (`NOETL_IPC_CACHE_BUDGET_BYTES`); when exceeded, the cache evicts
+  least-recently-leased entries until the new payload fits.
+
+### Stats and observability
+
+`TempStore` tracks IPC counters at `self._ipc_stats` (read via
+`temp_store.ipc_stats()` or the module-level
+`default_ipc_stats()`):
+
+| Counter | Increment trigger |
+|---|---|
+| `admit_attempts` | A producer calls `put_arrow_ipc(...)`. |
+| `admit_success` | Admit landed bytes into shared memory + minted a hint. |
+| `admit_failures` | Admit failed (budget exceeded, write error). |
+| `read_attempts` | A consumer called `get_ipc_bytes` with a valid hint. |
+| `read_hits` | Shared-memory read succeeded. |
+| `read_misses` | Shared-memory read failed (expired / cross-node / unlinked). |
+| `fallback_reads` | Consumer fell through to the durable tier (no hint, or miss). |
+
+These are exposed via the [projector](projector)'s metrics endpoint
+as `noetl_ipc_*_total` Prometheus counters and under
+`summary["ipc"]` in the `/summary` JSON. The summary also computes
+derived ratios:
+
+- `admit_success_ratio = admit_success / admit_attempts`
+- `read_hit_ratio = read_hits / read_attempts`
+- `fallback_ratio = fallback_reads / (read_attempts + fallback_reads)`
+
+A healthy multi-worker workload on the same node sees `read_hit_ratio`
+close to `1.0`; cross-node workloads see most reads in
+`fallback_reads`. Operators can use these to spot eviction storms
+(rising `admit_failures` despite headroom in budget) or expired-
+hint patterns (rising `read_misses`).
+
+### Configuration
+
+| Env var | Default | Effect |
+|---|---|---|
+| `NOETL_IPC_CACHE_BUDGET_BYTES` | `268435456` (256 MiB) | Total bytes the per-process cache can hold across all entries. |
+| `NOETL_IPC_LEASE_SECONDS` | implicit (60s) | Default per-segment lease. Producers can override per-call. |
+| `NOETL_NODE_ID` / `NODE_NAME` / `K8S_NODE_NAME` / `HOSTNAME` | first-set wins | Identifies the node — used by consumers to reject cross-node hints fast. |
+| `NOETL_CURSOR_FRAME_IPC_NAMESPACE` | `noetl_frame` | Shared-memory namespace prefix when the cursor worker mints the cache. |
 
 ## Output extraction
 

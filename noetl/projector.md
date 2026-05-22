@@ -198,6 +198,8 @@ server runs in a daemon thread exposing:
 | `noetl_projector_frame_projection_records_total` | counter | Per-frame projections actually written. |
 | `noetl_projector_frame_projection_stale_records_total` | counter | Per-frame writes dropped by the monotonic upsert. |
 | `noetl_projector_errors_total` / `_decode_errors_total` / `_projection_errors_total` | counter | Failure classes. |
+| `noetl_ipc_admit_attempts_total` / `_admit_success_total` / `_admit_failures_total` | counter | Tier 1.5 producer-side admits — see [Storage § Tier 1.5](storage#tier-15--ipc-shared-memory-cache). |
+| `noetl_ipc_read_attempts_total` / `_read_hits_total` / `_read_misses_total` / `_fallback_reads_total` | counter | Tier 1.5 consumer-side reads. The `/summary` JSON also exposes `summary["ipc"]["read_hit_ratio"]` and `["fallback_ratio"]`. |
 | `noetl_projector_acknowledged_notifications_total` / `_redelivery_requests_total` / `_terminated_notifications_total` | counter | Subscriber terminal actions. |
 | `noetl_projector_last_projection_lag_milliseconds` | gauge | Latest fold's lag from event-time watermark to write time. |
 | `noetl_projector_max_projection_lag_milliseconds` | gauge | Max observed lag since process start. |

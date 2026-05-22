@@ -19,6 +19,7 @@
 - [Batch Events API](batch_events_async)
 - [Catalog](catalog)
 - [Execution](execution)
+- [Credential API](credential)
 
 **Server runtime (`noetl/server/`)**
 - [Command Reaper](command_reaper)
@@ -26,6 +27,10 @@
 
 **Policy (`noetl/`)**
 - [Claim Policy](claim_policy)
+
+**Security**
+- [Auth](auth)
+- [Secrets](secrets)
 
 **Tools (`noetl/tools/`)**
 - [Tools (dispatch)](tools)

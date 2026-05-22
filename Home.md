@@ -59,6 +59,14 @@ in [`noetl/docs`](https://github.com/noetl/docs).
 |---|---|---|
 | [Claim Policy](claim_policy) | [`noetl/claim_policy.py`](https://github.com/noetl/noetl/blob/main/noetl/claim_policy.py) | `decide_reclaim_for_existing_claim` — pure arbitration function with full reason / retry_reason taxonomy |
 
+### Security (`noetl/core/auth/`, `noetl/core/secrets/`, `noetl/server/api/credential/`)
+
+| Page | Mirrors | What it covers |
+|---|---|---|
+| [Auth](auth) | [`noetl/core/auth/`](https://github.com/noetl/noetl/tree/main/noetl/core/auth) | Unified `auth:` map, types + providers, `resolve_auth_map`, token providers (Google / IB), normalization, redaction |
+| [Secrets](secrets) | [`noetl/core/secrets/`](https://github.com/noetl/noetl/tree/main/noetl/core/secrets) | `kind: secrets` adapter, `SecretManager` protocol, event-log wrapper |
+| [Credential API](credential) | [`noetl/server/api/credential/`](https://github.com/noetl/noetl/tree/main/noetl/server/api/credential) | Keychain CRUD, credential types, `POST /gcp/token` |
+
 ### Tools (`noetl/tools/`)
 
 The plugin surface playbook authors write against. All tools share one

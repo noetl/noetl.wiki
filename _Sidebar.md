@@ -27,6 +27,13 @@
 **Policy (`noetl/`)**
 - [Claim Policy](claim_policy)
 
+**Tools (`noetl/tools/`)**
+- [Tools (dispatch)](tools)
+- [HTTP](http)
+- [Postgres](postgres)
+- [Python](python)
+- [Shell](shell)
+
 **External**
 - [noetl.dev](https://noetl.dev)
 - [Distributed runtime spec](https://github.com/noetl/docs/blob/main/docs/features/noetl_distributed_runtime_spec.md)

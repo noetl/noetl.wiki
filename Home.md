@@ -59,6 +59,20 @@ in [`noetl/docs`](https://github.com/noetl/docs).
 |---|---|---|
 | [Claim Policy](claim_policy) | [`noetl/claim_policy.py`](https://github.com/noetl/noetl/blob/main/noetl/claim_policy.py) | `decide_reclaim_for_existing_claim` — pure arbitration function with full reason / retry_reason taxonomy |
 
+### Tools (`noetl/tools/`)
+
+The plugin surface playbook authors write against. All tools share one
+executor calling convention and result envelope — see
+[Tools](tools) for the dispatch contract.
+
+| Page | Mirrors | What it covers |
+|---|---|---|
+| [Tools](tools) | [`noetl/tools/__init__.py`](https://github.com/noetl/noetl/blob/main/noetl/tools/__init__.py) | Registry, dispatch contract, return shape, how to add a tool |
+| [HTTP](http) | [`noetl/tools/http/`](https://github.com/noetl/noetl/tree/main/noetl/tools/http) | `kind: http` — methods, auth schemes, response handling, file extraction |
+| [Postgres](postgres) | [`noetl/tools/postgres/`](https://github.com/noetl/noetl/tree/main/noetl/tools/postgres) | `kind: postgres` — credential resolution, multi-statement SQL, shared pool, pg_code-aware retry |
+| [Python](python) | [`noetl/tools/python/`](https://github.com/noetl/noetl/tree/main/noetl/tools/python) | `kind: python` — inline / base64 / script code, hot-pluggable deps (sys_path / venv_path / packages), credential-as-env auth |
+| [Shell](shell) | [`noetl/tools/shell/`](https://github.com/noetl/noetl/tree/main/noetl/tools/shell) | `kind: shell` — `/bin/sh -c`, env hygiene, per-command timeout, failure-aware aggregation |
+
 ## Conventions
 
 - **Page filenames mirror code paths.** A page at `noetl/core/event_store.md`

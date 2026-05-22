@@ -27,6 +27,7 @@ in [`noetl/docs`](https://github.com/noetl/docs).
 | [Messaging](messaging) | [`noetl/core/messaging/`](https://github.com/noetl/noetl/tree/main/noetl/core/messaging) | NATS JetStream primitives: `NATSCommandPublisher`, `NATSEventPublisher`, `NATSCommandSubscriber` |
 | [Cursor Drivers](cursor_drivers) | [`noetl/core/cursor_drivers/`](https://github.com/noetl/noetl/tree/main/noetl/core/cursor_drivers) | Pull-model `claim → process → release` registry + Postgres reference adapter (shared pool, `FOR UPDATE SKIP LOCKED`) |
 | [Runtime Topology](topology) | [`noetl/core/runtime/topology.py`](https://github.com/noetl/noetl/blob/main/noetl/core/runtime/topology.py) | Worker locator URN scheme, locality distance, `placement_evaluation` |
+| [Retry](retry) | [`noetl/core/runtime/retry.py`](https://github.com/noetl/noetl/blob/main/noetl/core/runtime/retry.py) | Unified `when` / `then` retry + pagination policy (tool-agnostic, first-match) |
 
 ### Workers (`noetl/`)
 
@@ -42,6 +43,8 @@ in [`noetl/docs`](https://github.com/noetl/docs).
 | [Replay](replay) | [`noetl/server/api/replay/`](https://github.com/noetl/noetl/tree/main/noetl/server/api/replay) | `GET /api/replay/state`, `ReplayCutoff`, `fold_replay_state` kernel (shared with the projector) |
 | [Frames](frames) | [`noetl/server/api/frames/`](https://github.com/noetl/noetl/tree/main/noetl/server/api/frames) | Frame claim / heartbeat / commit endpoints; lease-based row-window processing (Phase 1) |
 | [Batch Events API](batch_events_async) | [`noetl/server/api/events/`](https://github.com/noetl/noetl/tree/main/noetl/server/api/events) | Async acceptance flow for `POST /api/events/batch`, status polling, SSE stream |
+| [Catalog](catalog) | [`noetl/server/api/catalog/`](https://github.com/noetl/noetl/tree/main/noetl/server/api/catalog) | Versioned registry of playbooks / agents / MCP / memory / credential; AI explain + generate |
+| [Execution](execution) | [`noetl/server/api/execution/`](https://github.com/noetl/noetl/tree/main/noetl/server/api/execution) | Execution lifecycle: list / detail / events / cancel / finalize / cleanup / analyze |
 
 ### Server runtime (`noetl/server/`)
 

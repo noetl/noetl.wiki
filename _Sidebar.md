@@ -7,6 +7,7 @@
 - [Messaging](messaging)
 - [Cursor Drivers](cursor_drivers)
 - [Runtime Topology](topology)
+- [Retry](retry)
 
 **Workers (`noetl/`)**
 - [Outbox](outbox)
@@ -16,6 +17,8 @@
 - [Replay](replay)
 - [Frames](frames)
 - [Batch Events API](batch_events_async)
+- [Catalog](catalog)
+- [Execution](execution)
 
 **Server runtime (`noetl/server/`)**
 - [Command Reaper](command_reaper)

@@ -15,12 +15,17 @@ shape, parallel to:
 - **Reference adapter:** `FilesystemPayloadStore` —
   content-addressed sharded layout, atomic writes, optional
   metadata sidecar ([filesystem.py](https://github.com/noetl/noetl/blob/main/noetl/core/payload_store/filesystem.py)).
-- **Phase:** v2 distributed-runtime spec phase 5, round 1. Cloud
-  adapters (S3, GCS, Azure Blob, SeaweedFS) land in subsequent
-  rounds. Existing callers (the [storage](storage) tier, the
-  [Event Store](event_store) envelope's `payload_ref` field) are
-  **not yet migrated** — they stay on TempStore until a future
-  round wires them through the port.
+- **Cloud adapters:** `S3PayloadStore` (v2 spec phase 5 round 2 —
+  AWS S3 + MinIO / SeaweedFS / LocalStack via `endpoint_url`),
+  `GCSPayloadStore` (v2 spec phase 5 round 3 — Google Cloud
+  Storage via `google-cloud-storage`).
+- **Phase:** v2 distributed-runtime spec phase 5. Rounds 1–3
+  complete (port + filesystem + S3 + GCS). Azure Blob and
+  SeaweedFS-native adapters land in subsequent rounds. Existing
+  callers (the [storage](storage) tier, the [Event Store](event_store)
+  envelope's `payload_ref` field) are **not yet migrated** — they
+  stay on TempStore until a future round wires them through the
+  port.
 
 ## Why a port, given Storage already exists
 
@@ -240,20 +245,112 @@ S3-API-compatible works.
 | `default_content_type` | `application/octet-stream` | Used when `store(content_type=...)` is omitted or empty. |
 | `client` | unset | Pre-configured boto3 client; if `None`, one is built from the above. |
 
+## `GCSPayloadStore`
+
+Google Cloud Storage adapter implementing the same Protocol.
+Wraps `google-cloud-storage` (sync SDK) through
+`asyncio.to_thread` — the canonical cloud-adapter pattern in
+NoETL.
+
+### Construction
+
+```python
+from google.cloud import storage
+from noetl.core.payload_store import GCSPayloadStore
+
+store = GCSPayloadStore(
+    "my-bucket",
+    prefix="payloads/",       # optional namespace inside the bucket
+    project="my-gcp-project", # optional; otherwise picked up from ADC
+    # credentials=service_account.Credentials.from_service_account_file(...),
+    # client=storage.Client(...),  # inject a pre-configured client
+)
+```
+
+Credentials come from the standard Google auth chain
+(Application Default Credentials — env vars, gcloud login,
+metadata server, workload identity) unless `credentials=` or
+`client=` is provided. The adapter doesn't ship its own auth
+layer; NoETL's [Auth](auth) layer can mint the `Credentials`
+object out of band.
+
+### Key layout
+
+`<prefix>/<sha[0:2]>/<sha[2:4]>/<sha>` — same sharding shape as
+the filesystem reference and the S3 adapter. Leading and trailing
+slashes on the prefix are normalized away.
+
+### Metadata
+
+GCS custom blob metadata via `Blob.metadata` (a dict of
+string → string), persisted by the upload itself. No sidecar
+object. GCS technically tolerates UTF-8 in custom metadata, but
+the adapter rejects non-ASCII keys / values at the boundary to
+keep the cross-backend contract uniform with the S3 adapter.
+
+### Dedup
+
+`store(payload)` calls `Blob.exists()` first. On `True`, the
+upload is skipped — content-addressing makes the byte sequence
+identical anyway. On `False`, `Blob.upload_from_string` runs.
+
+### Atomicity
+
+GCS uploads are intrinsically atomic at the object level; the
+adapter doesn't need temp + rename ceremony.
+
+### Delete semantics
+
+`Blob.delete()` raises `google.api_core.exceptions.NotFound` on
+missing keys instead of returning a boolean. The adapter calls
+`Blob.exists()` first to determine if a payload was actually
+present, then `Blob.delete()`. Returns `True` if a payload was
+removed, `False` if already absent.
+
+### Async surface, sync backend
+
+The Protocol is async; internally the adapter calls sync
+`google-cloud-storage` + `asyncio.to_thread`. The SDK has no
+native async client today, so this is the canonical pattern for
+cloud adapters in NoETL (same shape as the S3 adapter). Each
+call consumes one thread from the default pool for the
+duration of the network round-trip.
+
+### Configuration table
+
+| Setting | Default | Effect |
+|---|---|---|
+| `bucket` | — (required) | Target GCS bucket. |
+| `prefix` | `""` | Namespace prefix. Leading/trailing `/` normalized away. |
+| `project` | unset | Used when constructing the default `storage.Client`. |
+| `credentials` | unset | `google.oauth2` Credentials object passed through to `storage.Client`. |
+| `default_content_type` | `application/octet-stream` | Used when `store(content_type=...)` is omitted or empty. |
+| `client` | unset | Pre-configured `google.cloud.storage.Client`; if `None`, one is built from the above. |
+
 ## Compliance suite
 
 `tests/core/payload_store/test_compliance.py` exercises both
-adapters against the same Protocol contract via pytest
-parametrization. Every contract-level behavior (round-trip,
-dedup, missing-fetch, exists/delete toggle, metadata round-trip,
-default content type) runs once per adapter. Adding a new
-adapter means appending one fixture branch — the compliance
-suite is the long-term contract gate.
+the filesystem reference and the S3 adapter against the same
+Protocol contract via pytest parametrization. Every contract-level
+behavior (round-trip, dedup, missing-fetch, exists/delete toggle,
+metadata round-trip, default content type) runs once per adapter.
+Adding a new adapter means appending one fixture branch — the
+compliance suite is the long-term contract gate.
 
 S3-specific tests live in `tests/core/payload_store/test_s3.py`
 (key layout, prefix handling, dedup-skipping the PUT,
 non-ASCII metadata rejection, missing bucket propagation,
 object-metadata round-trip via raw boto3).
+
+GCS-specific tests live in `tests/core/payload_store/test_gcs.py`
+and use `unittest.mock` to stub the
+`google.cloud.storage.Client → Bucket → Blob` chain. The GCS
+adapter is **not yet wired into the parametrized compliance
+fixture** because there is no in-process equivalent of
+`moto.mock_aws` for GCS (`fake-gcs-server` is a process-based
+emulator binary, not a Python decorator). Once an emulator
+fixture lands (deferred to a future round), the GCS leg can
+join the parametrized run.
 
 `moto[s3]>=5.0` is a dev extra (`pyproject.toml`
 `[project.optional-dependencies].dev`). The S3 leg of the
@@ -290,8 +387,10 @@ asyncio.run(demo())
 event_store        projection_store     payload_store          ← three ports
   │                  │                    │
   ▼                  ▼                    ▼
-Postgres ref     Postgres ref      Filesystem ref               ← three reference adapters
-                                  (S3 / GCS / Azure /
+Postgres ref     Postgres ref      Filesystem ref               ← reference adapters
+                                  + S3PayloadStore             ← cloud adapters (round 2)
+                                  + GCSPayloadStore            ← cloud adapters (round 3)
+                                  (Azure Blob /
                                    SeaweedFS — future)
 
                        │

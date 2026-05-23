@@ -14,7 +14,9 @@ The classes documented below point at a single NATS endpoint
 (typically `nats.nats.svc.cluster.local:4222` inside the cluster).
 A multi-cluster topology is available via the
 [NATS Supercluster](nats_supercluster) generator + sample
-manifests in `ci/manifests/nats-supercluster/`, but the Python
+manifests in
+[`noetl/ops` `ci/manifests/nats-supercluster/`](https://github.com/noetl/ops/tree/main/ci/manifests/nats-supercluster),
+but the Python
 client side is **not yet cluster-aware**. Cluster-aware routing
 — picking the right cluster per request based on URN locality
 — lands in a future round once the catalog can drive the

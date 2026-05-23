@@ -21,15 +21,19 @@ shape, parallel to:
   Storage via `google-cloud-storage`),
   `AzureBlobPayloadStore` (v2 spec phase 5 round 4 — Azure Blob
   Storage via `azure-storage-blob`).
-- **Phase:** v2 distributed-runtime spec phase 5. Rounds 1–4
-  complete (port + filesystem + S3 + GCS + Azure). SeaweedFS is
-  covered by `S3PayloadStore` in S3-mode (see the
-  [SeaweedFS](#seaweedfs) section). The
-  [Event Store](event_store) envelope's `payload_ref` typed
-  binding remains for round 5. Existing callers (the
-  [storage](storage) tier, the `payload_ref` field on event
-  records) are **not yet migrated** — they stay on TempStore
-  until a future round wires them through the port.
+- **Envelope binding:** `EventRecord.payload_ref` accepts a
+  `PayloadReference` directly and serializes it to a canonical
+  dict with a `kind: "payload_store"` discriminator (v2 spec
+  phase 5 round 5). See [`EventRecord.payload_ref` binding](#eventrecordpayload_ref-binding)
+  below.
+- **Phase:** v2 distributed-runtime spec phase 5 **complete**.
+  Rounds 1–5 done (port + filesystem + S3 + GCS + Azure +
+  envelope binding). SeaweedFS is covered by `S3PayloadStore`
+  in S3-mode (see the [SeaweedFS](#seaweedfs) section).
+  Storage-tier rewiring (actually routing the
+  [storage](storage) tier's spill path through a registered
+  `PayloadStore`) and resolver-routing on the replay side are
+  out-of-phase future work, not part of the Phase 5 close-out.
 
 ## Why a port, given Storage already exists
 
@@ -558,6 +562,89 @@ Storage tier (memory/kv/disk/s3/gcs/db)                          ← higher-leve
 For the **immediate** consumer story: callers that want the port
 shape use `FilesystemPayloadStore` directly. Callers that want
 tiered behavior keep using [TempStore](storage). The two coexist.
+
+## `EventRecord.payload_ref` binding
+
+[Round 5](https://github.com/noetl/noetl/pull/) closed Phase 5
+by adding a typed binding between `PayloadReference` and the
+[Event Store](event_store)'s envelope:
+[`EventRecord.payload_ref`](event_store#payload_ref-typed-binding)
+now accepts a `PayloadReference` instance directly and
+serializes it to a canonical, JSON-column-compatible dict.
+
+### Why
+
+Every adapter's `store()` returns a `PayloadReference`. Without
+the binding, a caller that wants to record that reference on an
+event has to hand-roll the dict shape — fragile and
+uninspectable. With the binding, the caller passes the
+dataclass straight through.
+
+### Accept shapes
+
+```python
+from noetl.core.event_store import EventRecord
+from noetl.core.payload_store import GCSPayloadStore
+
+store = GCSPayloadStore("my-bucket")
+ref = await store.store(b"...")           # PayloadReference
+
+# Pass the reference directly — no manual serialization needed
+record = EventRecord(
+    event_type="frame.committed",
+    stream_id="execution/1/stage/2",
+    payload_ref=ref,                       # ← typed binding
+)
+envelope = record.envelope(stream_version=1)
+```
+
+`EventRecord.payload_ref` accepts:
+
+| Input shape | Envelope output |
+|---|---|
+| `None` | `null` |
+| [`PayloadReference`](https://github.com/noetl/noetl/blob/main/noetl/core/payload_store/ports.py) | Canonical dict (see below). |
+| `dict` | Returned unchanged. Used for legacy TempStore shapes and for dicts read off the postgres `payload_ref` column. |
+| anything else | `TypeError` at envelope-construction time. |
+
+### Canonical dict shape
+
+```json
+{
+  "kind": "payload_store",
+  "sha256": "abcd…",
+  "byte_length": 1234,
+  "content_type": "application/json",
+  "uri": "gs://bucket/aa/bb/abcd…",
+  "metadata": {"origin": "frame-row-spill"}
+}
+```
+
+The `kind: "payload_store"` discriminator (exported as the
+`PAYLOAD_REF_KIND_PAYLOAD_STORE` constant from
+`noetl.core.event_store`) is the stable contract that lets
+consumers recognize payload-store-backed references without
+inspecting field names. Future adapter shapes — URN
+references in Phase 4, for example — can pick their own `kind`
+values without colliding.
+
+### Replay locator extraction
+
+[`replay_payload_ref_locator`](https://github.com/noetl/noetl/blob/main/noetl/server/api/replay/payload_resolver.py)
+recognizes the new discriminator: for a
+`kind: "payload_store"` mapping it prefers the `uri` field
+(so a `gs://`/`s3://`/`azure://` URI is the locator), falling
+back to the `sha256` digest when no URI is set. Legacy
+mappings (`{"ref": ...}`, `{"uri": ...}`, nested `rows_ref`,
+bare strings) keep working unchanged.
+
+The actual **resolution** of payload-store-backed locators —
+fetching the bytes through the right `PayloadStore` adapter —
+is **not yet wired**. The replay path today still uses
+[`TempStoreReplayPayloadResolver`](https://github.com/noetl/noetl/blob/main/noetl/server/api/replay/payload_resolver.py),
+which can't resolve cloud URIs. The locator-side recognition
+is the boundary; resolver-routing through a PayloadStore
+registry is future work.
 
 ## Configuration
 

@@ -67,13 +67,57 @@ keys, ISO-8601 timestamps with `Z` suffix, UTC normalized) excluding
 | `event_time` / `ingest_time` | `datetime` | Producer time vs. server-assigned `now()`. |
 | `producer` | `str?` | Free-form producer identity. |
 | `causation_id` / `correlation_id` / `idempotency_key` | `str?` | Tracing + dedupe metadata. |
-| `payload_ref` | `dict?` | JSONB reference to a payload in the (future) payload store. Off-event-stream payload >256KB lives here. |
+| `payload_ref` | [`PayloadReference`](payload_store) \| `dict?` | JSONB reference to an off-event-stream payload. See [`payload_ref` typed binding](#payload_ref-typed-binding) below. |
 | `result` / `meta` | `dict` | JSONB. Small inline payload + meta annotations. |
 | `status` / `node_name` | `str?` | Lifecycle status + producing pod/node name. |
 | `envelope_checksum` | `str` | SHA-256 hex of the canonicalized envelope (sans `event_id`). Computed by `EventRecord.envelope()`. |
 
 See [`canonical_event_checksum()`](https://github.com/noetl/noetl/blob/main/noetl/core/event_store/ports.py#L30-L37)
 for the exact serialization rules.
+
+### `payload_ref` typed binding
+
+`EventRecord.payload_ref` accepts three shapes:
+
+- `None` — emitted as `null` in the envelope and stored as
+  `NULL` in the `payload_ref` JSONB column.
+- A [`PayloadReference`](payload_store) instance (the typed
+  shape returned by every `PayloadStore` adapter's `store()`
+  method) — serialized to a canonical dict with a stable
+  discriminator:
+
+  ```json
+  {
+    "kind": "payload_store",
+    "sha256": "abcd…",
+    "byte_length": 1234,
+    "content_type": "application/json",
+    "uri": "gs://bucket/aa/bb/abcd…",
+    "metadata": {"origin": "frame-row-spill"}
+  }
+  ```
+
+- A raw `dict` — passed through unchanged. This is the
+  back-compat path for legacy TempStore-shaped references
+  (`{"kind": "result_ref", "ref": ...}` etc.) and for dicts
+  read back off the postgres column.
+
+Anything else raises `TypeError` at envelope-construction time,
+ensuring the postgres column never receives a non-serializable
+shape.
+
+The discriminator `kind: "payload_store"` lets consumers
+(replay locator extraction, future PayloadStore-aware
+resolvers) recognize payload-store-backed references without
+inspecting field names. Legacy shapes carry their own `kind`
+values (or none) and remain untouched.
+
+`EventRecord.envelope()` runs every `payload_ref` through
+[`payload_ref_to_dict()`](https://github.com/noetl/noetl/blob/main/noetl/core/event_store/ports.py)
+so the canonicalization is centralized; the
+`envelope_checksum` of an event built with a `PayloadReference`
+matches the checksum of the same event built with that
+reference's `payload_ref_to_dict(...)` output.
 
 ## Postgres adapter behavior
 

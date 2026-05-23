@@ -8,6 +8,18 @@ durable consumption.
 **Source:** [`noetl/core/messaging/`](https://github.com/noetl/noetl/tree/main/noetl/core/messaging)
 ([nats_client.py](https://github.com/noetl/noetl/blob/main/noetl/core/messaging/nats_client.py))
 
+## Multi-cluster topology
+
+The classes documented below point at a single NATS endpoint
+(typically `nats.nats.svc.cluster.local:4222` inside the cluster).
+A multi-cluster topology is available via the
+[NATS Supercluster](nats_supercluster) generator + sample
+manifests in `ci/manifests/nats-supercluster/`, but the Python
+client side is **not yet cluster-aware**. Cluster-aware routing
+— picking the right cluster per request based on URN locality
+— lands in a future round once the catalog can drive the
+decision.
+
 ## What's exported
 
 ```python

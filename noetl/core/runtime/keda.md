@@ -188,6 +188,17 @@ wrapper that lets you trigger off arbitrary external metrics
 | `min_replicas` | `1` | Set to `0` for true scale-to-zero; combine with a higher `activation_lag_threshold`. |
 | `max_replicas` | `20` | Cap. Should respect cluster resource budget and downstream-dep limits (Postgres conns, NATS message rate). |
 
+### Multi-cluster + per-tenant accounts
+
+`ScaledObjectSpec.nats_account` defaults to `$G` (the NATS global
+account). A future out-of-phase round will derive per-tenant
+accounts from the URN tenant segment, paired with the
+[NATS Supercluster](nats_supercluster) topology so that each
+tenant gets its own account on each cluster. Phase 4 round 3
+ships the supercluster topology with the existing single
+`NOETL` account preserved verbatim; the account-aware scaler
+extension is catalog-era work.
+
 ## Related
 
 - [Resource Locator](resource_locator) — URN → NATS subject /

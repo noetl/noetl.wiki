@@ -188,6 +188,15 @@ ratios.
 `within_max_distance` boolean for callers that don't need the audit
 fields.
 
+## Worker pools and autoscaling
+
+Worker pools are scaled by KEDA based on NATS JetStream consumer
+lag — see the dedicated [KEDA Scaler](keda) page. The autoscaler's
+`ScaledObject` name and the NATS consumer it watches both derive
+from the pool's URN (via [Resource Locator](resource_locator)'s
+`to_nats_subject()`), so a multi-pool deployment can spin up
+scalers programmatically without name collisions.
+
 ## Worker pool taxonomy (informational)
 
 Beyond the locator, worker pools also carry a `runtime` hint

@@ -14,6 +14,7 @@
 - [Cursor Drivers](cursor_drivers)
 - [Resource Locator](resource_locator)
 - [Runtime Topology](topology)
+- [KEDA Scaler](keda)
 - [Retry](retry)
 - [Workflow](workflow)
 - [DSL](dsl)

@@ -15,16 +15,25 @@ locator built from tenant / org / cluster / node / pool. The schema is
 strict alternating `key/value` segments:
 
 ```
-noetl://tenant/<tenant_id>/org/<organization_id>[/cluster/<cluster_id>][/node/<node_id>]/worker/<worker_pool>
+noetl://tenant/<tenant_id>/org/<organization_id>[/region/<region>][/zone/<zone>][/cluster/<cluster_id>][/node/<node_id>]/worker/<worker_pool>
 ```
+
+Locality segments emit in **coarse-to-fine** order so URN
+prefixes sort naturally by geographic scope. Unset segments are
+omitted entirely (not emitted as empty pairs).
 
 | Segment | Required | Source |
 |---|---|---|
 | `tenant` | yes | call site |
 | `org` | yes | call site |
+| `region` | no | env `NOETL_REGION` |
+| `zone` | no | env `NOETL_ZONE` |
 | `cluster` | no | env `NOETL_CLUSTER_ID` / `NOETL_CLUSTER_NAME` |
 | `node` | no | env `NOETL_NODE_ID` / `NODE_NAME` |
 | `worker` | yes | env `NOETL_WORKER_POOL_NAME` (default `worker-cpu-01`) or `worker_id` |
+
+See [Resource Locator](resource_locator) for the underlying URN
+scheme + locality extraction + NATS-subject derivation.
 
 ### Build a locator
 
@@ -35,11 +44,13 @@ locator = worker_locator(
     tenant_id="acme",
     organization_id="research",
     worker_id="worker-cpu-7",
-    locality={"cluster_id": "us-central1-prod",
+    locality={"region": "us-central1",
+              "zone": "us-central1-a",
+              "cluster_id": "us-central1-prod",
               "node_id": "gke-pool-3-x9k2",
               "worker_pool": "worker-cpu-7"},
 )
-# → noetl://tenant/acme/org/research/cluster/us-central1-prod/node/gke-pool-3-x9k2/worker/worker-cpu-7
+# → noetl://tenant/acme/org/research/region/us-central1/zone/us-central1-a/cluster/us-central1-prod/node/gke-pool-3-x9k2/worker/worker-cpu-7
 ```
 
 Returns `None` on any validation failure (`ResourceLocatorError`,
@@ -51,16 +62,24 @@ Returns `None` on any validation failure (`ResourceLocatorError`,
 from noetl.core.runtime.topology import parse_worker_locator, WorkerLocatorParts
 
 parts: WorkerLocatorParts = parse_worker_locator(
-    "noetl://tenant/acme/org/research/cluster/us-central1-prod/worker/worker-cpu-7"
+    "noetl://tenant/acme/org/research/region/us-central1/zone/us-central1-a"
+    "/cluster/us-central1-prod/worker/worker-cpu-7"
 )
 # parts.tenant_id == "acme"
 # parts.organization_id == "research"
+# parts.region == "us-central1"
+# parts.zone == "us-central1-a"
 # parts.cluster_id == "us-central1-prod"
 # parts.node_id is None
 # parts.worker_pool == "worker-cpu-7"
 
 parts.as_locality()
-# {"worker_pool": "worker-cpu-7", "cluster_id": "us-central1-prod"}
+# {
+#   "worker_pool": "worker-cpu-7",
+#   "region": "us-central1",
+#   "zone": "us-central1-a",
+#   "cluster_id": "us-central1-prod",
+# }
 ```
 
 Validation:

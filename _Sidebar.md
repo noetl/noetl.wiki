@@ -12,6 +12,7 @@
 - [Storage](storage)
 - [Messaging](messaging)
 - [Cursor Drivers](cursor_drivers)
+- [Resource Locator](resource_locator)
 - [Runtime Topology](topology)
 - [Retry](retry)
 - [Workflow](workflow)

@@ -136,7 +136,7 @@ accounts { ... }   # preserved verbatim from the existing
 
 The accounts block is preserved verbatim from the existing
 single-node
-[`ci/manifests/nats/nats.yaml`](https://github.com/noetl/noetl/blob/main/ci/manifests/nats/nats.yaml)
+[`ci/manifests/nats/nats.yaml`](https://github.com/noetl/ops/blob/main/ci/manifests/nats/nats.yaml)
 so the `noetl` user — and every client + worker that currently
 authenticates against it — keeps working against the
 supercluster without re-issuing credentials. Per-tenant
@@ -176,7 +176,7 @@ sample above.
   topology enables it; nothing in this round configures a
   stream to mirror.
 - **No edits to the existing
-  [`ci/manifests/nats/nats.yaml`](https://github.com/noetl/noetl/blob/main/ci/manifests/nats/nats.yaml).**
+  [`ci/manifests/nats/nats.yaml`](https://github.com/noetl/ops/blob/main/ci/manifests/nats/nats.yaml).**
   The existing single-node deployment is the default
   `noetl k8s deploy` target.
 - **No live install.** See the

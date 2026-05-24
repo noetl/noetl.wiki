@@ -94,6 +94,7 @@ in [`noetl/docs`](https://github.com/noetl/docs).
 | [Auth](auth) | [`noetl/core/auth/`](https://github.com/noetl/noetl/tree/main/noetl/core/auth) | Unified `auth:` map, types + providers, `resolve_auth_map`, token providers (Google / IB), normalization, redaction |
 | [Secrets](secrets) | [`noetl/core/secrets/`](https://github.com/noetl/noetl/tree/main/noetl/core/secrets) | `kind: secrets` adapter, `SecretManager` protocol, event-log wrapper |
 | [Credential API](credential) | [`noetl/server/api/credential/`](https://github.com/noetl/noetl/tree/main/noetl/server/api/credential) | Keychain CRUD, credential types, `POST /gcp/token` |
+| [Secrets and Response Redaction](secrets-and-redaction) | [`noetl/core/sanitize.py`](https://github.com/noetl/noetl/blob/main/noetl/core/sanitize.py) + response endpoints | Response-boundary masking for keychain values, bearer tokens, and secret-shaped payloads |
 
 ### Tools (`noetl/tools/`)
 

@@ -56,6 +56,7 @@
 **Security**
 - [Auth](auth)
 - [Secrets](secrets)
+- [Secrets and Response Redaction](secrets-and-redaction)
 
 **Tools (`noetl/tools/`)**
 - [Tools (dispatch)](tools)

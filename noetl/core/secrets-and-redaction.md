@@ -6,6 +6,9 @@ worker renders a step or calls a tool, but HTTP responses must not
 surface the resolved values back to clients.
 
 **Source:** [`noetl/core/sanitize.py`](https://github.com/noetl/noetl/blob/main/noetl/core/sanitize.py),
+[`noetl/core/credential_refs.py`](https://github.com/noetl/noetl/blob/main/noetl/core/credential_refs.py),
+[`noetl/core/dsl/engine/executor/`](https://github.com/noetl/noetl/tree/main/noetl/core/dsl/engine/executor),
+[`noetl/worker/nats_worker.py`](https://github.com/noetl/noetl/blob/main/noetl/worker/nats_worker.py),
 [`noetl/server/api/execution/`](https://github.com/noetl/noetl/tree/main/noetl/server/api/execution),
 [`noetl/server/api/vars/`](https://github.com/noetl/noetl/tree/main/noetl/server/api/vars),
 [`noetl/server/api/result/`](https://github.com/noetl/noetl/tree/main/noetl/server/api/result),
@@ -15,16 +18,57 @@ surface the resolved values back to clients.
 
 - Store credential records in the [Credential API](credential), backed
   by the `noetl.keychain` table.
-- Resolve credentials only when a tool or runtime helper needs them.
+- Store keychain references, not resolved values, in workflow state,
+  command context, and lifecycle event snapshots.
+- Resolve credentials at worker dispatch, just before a tool receives
+  its in-memory task config.
 - Before a response crosses the HTTP boundary, run secret-bearing
   payload fields through `redact_keychain_values()`.
 - Return the shared placeholder `[REDACTED]` instead of the original
   value.
 
-This redaction is a response policy. It does not rewrite workflow state,
-event rows, result payloads, or command data at rest. The larger storage
-cleanup is separate work because today some workflow paths still depend
-on stored resolved values during replay and status reconstruction.
+Response redaction remains a safety net for historical rows and
+unexpected response payloads. New command/state writes should avoid
+persisting resolved keychain values in the first place.
+
+## Storage-side keychain references
+
+When a playbook declares a `keychain:` section, execution startup writes
+the resolved credential material to `noetl.keychain` and keeps only a
+manifest in workflow variables. The manifest contains entry names and
+field hints, not values.
+
+Server-side command rendering treats keychain expressions specially:
+
+| Expression shape | Stored command/state value |
+|---|---|
+| Pure expression such as `{{ keychain.openai_token.api_key \| default('') }}` | `{"$noetl_ref": {"kind": "keychain", "name": "openai_token", "field": "api_key"}}` |
+| Mixed expression such as `Bearer {{ keychain.openai_token.api_key }}` | Original template string, deferred to worker dispatch |
+
+The `$noetl_ref` object is a storage reference. It is safe to persist
+because it names the keychain entry and field but does not include the
+resolved credential value.
+
+At worker dispatch, `noetl/core/credential_refs.py` walks the in-memory
+tool config and step input, resolves `$noetl_ref` objects and deferred
+keychain templates through the keychain API, and then hands the resolved
+structure to the tool. The worker strips any `keychain` namespace from a
+tool result before result handling and event emission.
+
+This patch covers the command/state path:
+
+- `process_keychain_section()` returns a manifest to the lifecycle
+  executor instead of returning resolved values.
+- `ExecutionState.to_dict()` and render context creation remove
+  resolved keychain namespaces and keep the manifest.
+- Command creation encodes pure keychain expressions and defers mixed
+  expressions.
+- Worker dispatch resolves the references in memory.
+
+Result/temp store producer hardening is tracked as the next round. That
+work covers result previews, extracted fields, transient variables,
+caller-provided result/temp API writes, and Arrow IPC payloads, where
+the producer needs schema-aware handling before serialization.
 
 ## What the helper catches
 

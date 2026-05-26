@@ -18,6 +18,7 @@
 - [NATS Supercluster](nats_supercluster)
 - [Retry](retry)
 - [Workflow](workflow)
+- [Inline Execution Detector](inline_execution)
 - [DSL](dsl)
 - [DSL Render](render)
 - [DSL Engine](dsl_engine)

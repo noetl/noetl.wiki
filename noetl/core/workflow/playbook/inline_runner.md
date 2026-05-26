@@ -118,6 +118,29 @@ If the probe returns `True`:
 The child's `parent_execution_id` field is set exactly like the dispatched
 path, so the existing parent/child cancellation query chain stays intact.
 
+### Cancellation seam
+
+The probe constructed by `_make_cancellation_probe` in
+`noetl/tools/agent/executor.py` hits
+`/api/executions/{execution_id}/cancellation-check`. The dispatched worker
+path uses the same endpoint at
+[`nats_worker.py:1108`](https://github.com/noetl/noetl/blob/main/noetl/worker/nats_worker.py).
+Server-side handler at
+[`endpoint.py:1163`](https://github.com/noetl/noetl/blob/main/noetl/server/api/execution/endpoint.py)
+returns `{"cancelled": true|false, "status": "RUNNING" | "CANCELLED" | …}`.
+
+The probe trusts the explicit `cancelled` boolean rather than parsing
+`status` so a future status-vocabulary tweak does not silently regress
+the cascade.
+
+> **Historical note.** PR #616 fixed a Round B defect where the probe
+> was wired to `/api/executions/{id}/status` (the variables/progress
+> endpoint, which carries no cancellation field) and returned `False`
+> on every call — silently breaking the cascade on the live cluster.
+> Phase D regression coverage in
+> [`test_agent_executor.py`](https://github.com/noetl/noetl/blob/main/tests/tools/test_agent_executor.py)
+> asserts the URL ends with `/cancellation-check`.
+
 ## Step execution
 
 Only `python`, `mcp`, and `noop` tool kinds are reachable. The detector
@@ -148,10 +171,78 @@ The server-side snowflake allocator (`get_snowflake_id`) requires the server
 process context and an async DB round-trip. The worker process cannot call it
 directly.
 
-The runner uses `uuid.uuid4().int % 10**20` formatted as a 20-character
-zero-padded string. This produces an id in the same shape callers expect
-while staying process-local. UUID4 has 122 bits of entropy; cross-process
-collisions with server-allocated snowflakes are astronomically improbable.
+The runner uses `uuid.uuid4().int % 10**18` formatted as an 18-character
+zero-padded string. The 18-digit ceiling is load-bearing: every
+`execution_id` column in the NoETL schema is PostgreSQL `bigint` (signed
+64-bit, max ~9.22e18). An id past that ceiling cannot be persisted and
+breaks every downstream lookup keyed on the child id.
+
+The 18-digit space keeps 60 bits of entropy (~1.15e18 distinct values).
+Collision probability across one billion sibling ids is on the order of
+4e-37; across a single worker process lifetime it is indistinguishable
+from zero. Cross-process collisions with server-allocated snowflakes are
+also astronomically improbable — snowflakes encode time + worker id +
+sequence and do not collide with uniformly-random ids in a 60-bit space.
+
+> **Historical note.** PR #614 narrowed the modulus from `10 ** 20`
+> (20-digit ids up to ~9.99e19, about 11x the bigint ceiling) to
+> `10 ** 18` after Phase D on GKE captured the live overflow:
+> `value "69474466565741823165" is out of range for type bigint`.
+> Pre-fix, every event under the inline child id was silently
+> unretrievable and downstream extraction returned a degenerate
+> envelope. Regression coverage in
+> [`test_inline_runner.py`](https://github.com/noetl/noetl/blob/main/tests/core/workflow/test_inline_runner.py)
+> samples 500 ids per call and asserts each fits bigint.
+
+## Phase D evidence
+
+Round B was validated end-to-end on GKE in late May 2026 (`noetl-demo`
+cluster, helm rev 170, image `inline-runner-v5-20260526090617` from
+v2.102.4, `NOETL_INLINE_TRIVIAL_CHILDREN=enforce`).
+
+**Success path** — 5 turns through a 2-step
+`automation/agents/mcp/vertex-ai-stub` child playbook:
+
+| Turn | Duration | Notes |
+|---|---|---|
+| 1 (cold) | 0.944s | First call; module + jinja env warm-up |
+| 2 | 0.788s | |
+| 3 | 0.717s | |
+| 4 | 0.703s | |
+| 5 | 0.803s | |
+
+Steady-state warm latency ~0.75s vs Round A `dry_run` baseline ~4s — about
+**5x speedup** from skipping `/api/execute` + NATS dispatch.
+
+The parent's `call.done.result.context.data` carries the child playbook's
+real terminal-step result (the `canned_chat_completion` step's structured
+diagnosis), not the noop terminator's sentinel — see [terminal
+result envelope](#return-value-inlineresult). Keychain values in
+`_meta.usage.{prompt,completion,total}_tokens` are masked to `[REDACTED]`
+by the same `ResultHandler` scrub the dispatched path uses.
+
+**Cancel cascade** — parent runs a 3-step `[sleep 3s, sleep 3s, end-noop]`
+child; `noetl cancel` issued at t=1.5s during the first sleep:
+
+- Probe at `/api/executions/<parent>/cancellation-check` returns
+  `{"cancelled": true, "status": "CANCELLED"}` after the cancel lands.
+- Runner observes the probe between step 1 and step 2 and aborts.
+- Parent's `call.done` carries `status: error`,
+  `error.code: PLAYBOOK_CANCELLED`, `error.kind: agent.execution`,
+  `data: None`.
+- `execution.cancelled` event present on the parent's stream.
+- All three inline-tagged terminal events carry `meta.inline_mode = "worker"`
+  and `meta.inlined_in_parent`.
+
+**Phase D cascade.** Round B Phase D surfaced three runner-side defects
+that pre-merge tests didn't catch; each fix landed in a follow-up PR:
+
+| PR | Surfaced | Fix |
+|---|---|---|
+| #613 | Detector returned `inline=False` on every cluster child | Catalog HTTP fallback omits `version="latest"` (server returned 404 for the literal string) |
+| #614 | Child events stream 500'd with bigint overflow | `_allocate_child_execution_id` modulus narrowed `10**20` → `10**18` |
+| #615 | Parent envelope `data` was `{"status": "ok"}` instead of the real child step's payload | Runner mirrors the dispatched path's `_BOUNDARY_NODE_NAMES` filter when picking the terminal result |
+| #616 | Cancel cascade silently broken | Probe URL changed from `/status` to `/cancellation-check` |
 
 ## Operational notes
 

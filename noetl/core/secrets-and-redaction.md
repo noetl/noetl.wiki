@@ -9,6 +9,9 @@ surface the resolved values back to clients.
 [`noetl/core/credential_refs.py`](https://github.com/noetl/noetl/blob/main/noetl/core/credential_refs.py),
 [`noetl/core/dsl/engine/executor/`](https://github.com/noetl/noetl/tree/main/noetl/core/dsl/engine/executor),
 [`noetl/worker/nats_worker.py`](https://github.com/noetl/noetl/blob/main/noetl/worker/nats_worker.py),
+[`noetl/worker/result_handler.py`](https://github.com/noetl/noetl/blob/main/noetl/worker/result_handler.py),
+[`noetl/worker/transient.py`](https://github.com/noetl/noetl/blob/main/noetl/worker/transient.py),
+[`noetl/core/storage/result_store.py`](https://github.com/noetl/noetl/blob/main/noetl/core/storage/result_store.py),
 [`noetl/server/api/execution/`](https://github.com/noetl/noetl/tree/main/noetl/server/api/execution),
 [`noetl/server/api/vars/`](https://github.com/noetl/noetl/tree/main/noetl/server/api/vars),
 [`noetl/server/api/result/`](https://github.com/noetl/noetl/tree/main/noetl/server/api/result),
@@ -24,12 +27,16 @@ surface the resolved values back to clients.
   its in-memory task config.
 - Before a response crosses the HTTP boundary, run secret-bearing
   payload fields through `redact_keychain_values()`.
+- Before a producer writes result/temp/transient storage, run
+  secret-bearing payload fields through `producer_scrub_payload()`.
 - Return the shared placeholder `[REDACTED]` instead of the original
   value.
 
 Response redaction remains a safety net for historical rows and
 unexpected response payloads. New command/state writes should avoid
-persisting resolved keychain values in the first place.
+persisting resolved keychain values in the first place, and new
+result/temp/transient writes should scrub credential-shaped payload
+fields before storage.
 
 ## Storage-side keychain references
 
@@ -65,10 +72,37 @@ This patch covers the command/state path:
   expressions.
 - Worker dispatch resolves the references in memory.
 
-Result/temp store producer hardening is tracked as the next round. That
-work covers result previews, extracted fields, transient variables,
-caller-provided result/temp API writes, and Arrow IPC payloads, where
-the producer needs schema-aware handling before serialization.
+## Producer-side result/temp scrub
+
+`producer_scrub_payload(payload, context=None)` is the write-boundary
+helper for result, temp, transient, and Arrow IPC producers. It removes
+keychain namespaces, applies known keychain field hints from the
+manifest, and composes with `redact_keychain_values()` for
+credential-shaped headers and provider tokens.
+
+The producer scrub covers these storage surfaces:
+
+| Surface | Write-boundary behavior |
+|---|---|
+| Worker result handling | Scrubs the tool result before preview generation, `output_select` extraction, and result-store writes. The tool still receives resolved credentials in memory before this boundary. |
+| Result/temp store writes | `TempStore.put()` scrubs JSON-like payloads and correlation metadata before serialization and preview creation. Direct `default_store.put(...)` callers use this shared path. |
+| Transient variables | `TransientVars.set_cached()` and `set_multiple()` scrub `var_value` before API or database persistence. |
+| `PUT /api/result/{execution_id}` | Scrubs caller-provided payloads and correlation metadata before result-store writes. The endpoint remains schema-free. |
+| `PUT /api/temp/{execution_id}` | Scrubs caller-provided payloads and correlation metadata before temp-store writes. The endpoint remains schema-free. |
+| Arrow IPC payloads | `TempStore.put_ipc_bytes()` decodes valid Arrow stream bytes to row dictionaries, scrubs the rows, then reserializes before durable storage or IPC-cache admission. |
+
+The Arrow policy is producer-side scrub before serialization. If a
+payload is not valid Arrow stream bytes, the storage layer preserves the
+existing compatibility path and stores it unchanged; producers that
+claim Arrow IPC should send valid bytes. Valid Arrow rows that contain
+credential-shaped headers, cookies, provider keys, or known keychain
+values are rewritten before any durable or same-node IPC copy is
+created.
+
+The `/api/result/*` and `/api/temp/*` write endpoints are
+defense-in-depth gates for internal worker calls and diagnostic tools.
+They do not require callers to declare a schema; they scrub the opaque
+payload at the server write boundary.
 
 ## What the helper catches
 

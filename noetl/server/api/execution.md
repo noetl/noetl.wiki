@@ -165,6 +165,29 @@ Returns `list[ExecutionEntryResponse]`. Typical query string flags
 control filtering and pagination (see the endpoint source for the full
 matrix).
 
+**Terminal-state derivation.** The endpoint reads primarily from the
+`noetl.execution` projection (`status`, `last_event_type`, `end_time`)
+because the projection is denormalized for cheap UI polling. The
+projection can lag behind the immutable event log when a
+`playbook.completed` / `playbook.failed` / `workflow.completed` /
+`workflow.failed` / `execution.cancelled` event fires but the
+projection write that follows it is delayed or missed (most often on
+nested-playbook completion). To keep the listing in sync with the
+event log without falling back to a full event-log scan, the SQL
+includes a `LEFT JOIN LATERAL` against `noetl.event` for each row in
+the page that finds the latest terminal event for that
+`execution_id`. When such an event exists, its `event_type`, `status`,
+and `created_at` are preferred over the projection's columns. The
+existing index `idx_event_exec_type ON noetl.event (execution_id,
+event_type, event_id DESC)` makes the per-row lookup O(log n), so the
+endpoint still fits inside the `SET LOCAL statement_timeout = '8s'`
+budget for UI polling.
+
+The per-execution endpoint `GET /executions/{id}/status` continues to
+read the event log directly and has always been correct; the LATERAL
+join above brings the listing endpoint to the same correctness without
+abandoning the projection as the primary read.
+
 ### Detail — `GET /executions/{id}`
 
 Returns `ExecutionDetailResponse` with an embedded first page of

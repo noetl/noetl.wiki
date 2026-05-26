@@ -19,6 +19,7 @@
 - [Retry](retry)
 - [Workflow](workflow)
 - [Inline Execution Detector](inline_execution)
+- [Inline Runner](inline_runner)
 - [DSL](dsl)
 - [DSL Render](render)
 - [DSL Engine](dsl_engine)

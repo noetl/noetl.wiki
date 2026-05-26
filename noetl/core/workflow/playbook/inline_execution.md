@@ -4,11 +4,7 @@
 
 `noetl/core/workflow/playbook/inline_execution.py` is a pure Round A
 detector for deciding whether a child playbook is a safe candidate for
-future inline execution.
-
-Round A does not execute inline. It does not change worker dispatch, event
-logging, replay, cancellation, or sub-playbook semantics. The only runtime
-hook is dry-run observability in the `kind: agent` NoETL bridge.
+inline execution.
 
 Source:
 [`inline_execution.py`](https://github.com/noetl/noetl/blob/main/noetl/core/workflow/playbook/inline_execution.py)
@@ -18,6 +14,9 @@ Architecture background:
 
 Design background:
 [`round-01-result.md`](https://github.com/noetl/ai-meta/blob/main/handoffs/active/2026-05-26-noetl-inline-trivial-children/round-01-result.md)
+
+Round B implementation:
+[`inline_runner.md`](inline_runner)
 
 ## Contract
 
@@ -62,22 +61,22 @@ Operators may override the list with
 `NOETL_INLINE_TRIVIAL_CHILDREN_ALLOW_LIST` as a comma-separated set of
 `fnmatch` patterns.
 
-## Agent Bridge Dry Run
+## Agent Bridge Mode
 
 The NoETL agent bridge reads `NOETL_INLINE_TRIVIAL_CHILDREN`:
 
 | Value | Behavior |
 |---|---|
 | `off` or unset | no detector call |
-| `dry_run` | inspect the child playbook, log the decision at `DEBUG`, and attach it to the agent envelope under `meta.inline_decision` |
-| `enforce` | return an `agent.configuration` error; Round B is not implemented |
+| `dry_run` | inspect the child playbook, log the decision at `DEBUG`, and attach it to the agent envelope under `meta.inline_decision`; then run the normal HTTP/NATS dispatch unchanged |
+| `enforce` | run the inline runner when the detector approves; fall back to HTTP/NATS dispatch when the detector declines; see [Round B](#round-b--worker-inline-execution) |
 | any other value | return an `agent.configuration` error |
 
 Dry-run keeps the normal sub-playbook dispatch path unchanged. It exists so
 operators can collect decisions and reason strings before any execution
 behavior changes.
 
-Example envelope metadata:
+Example envelope metadata (dry_run or enforce+inline):
 
 ```json
 {
@@ -92,16 +91,114 @@ Example envelope metadata:
 }
 ```
 
+## Round B — worker inline execution
+
+Round B (PR #612) implements the actual inline runner that skips
+`/api/execute` + NATS for children the detector approves.
+
+When `NOETL_INLINE_TRIVIAL_CHILDREN=enforce` and the detector returns
+`inline: true`, the agent executor calls
+`noetl.core.workflow.playbook.inline_runner.run_inline` instead of
+`execute_playbook_task`. The runner:
+
+1. Allocates a fresh child `execution_id` (process-local UUID-based snowflake).
+2. Emits `playbook.initialized` and `workflow.initialized` lifecycle events
+   to `POST /api/events/batch` under the child id.
+3. Iterates the child's steps. Before each step it probes the parent
+   execution's cancellation state.
+4. Executes each step using the same tool surfaces as the dispatched path
+   (`execute_python_task_async`, `execute_mcp_task`).
+5. Passes results through `ResultHandler.process_result` for scrub and
+   `$noetl_ref` storage-side externalization (same path as the dispatched
+   worker).
+6. Emits `command.started`, `step.enter`, `call.done`, `step.exit`,
+   `command.completed` for each step.
+7. Emits `workflow.completed` + `playbook.completed` on success, or the
+   failure equivalents on error.
+
+### Added `meta.inlined_*` keys
+
+Every event the inline runner emits carries these extra keys in its payload
+`meta` dict:
+
+| Key | Value |
+|---|---|
+| `meta.inlined_in_parent` | parent execution id string |
+| `meta.inlined_in_command` | parent command id, or `null` |
+| `meta.inline_depth` | current inline depth (integer, 0-based) |
+| `meta.inline_mode` | `"worker"` (always, for inline runner events) |
+
+These keys are appended to the new rows the inline runner produces. They are
+never written to rows the dispatched path produced earlier (event-log
+immutability stays intact).
+
+### Cancellation contract
+
+The inline runner calls the cancellation probe before each step. If the probe
+returns `True` (parent execution is cancelled):
+
+1. The runner appends `execution.cancelled` for the child.
+2. The runner emits `workflow.failed` + `playbook.failed` with
+   `status: "cancelled"`.
+3. `run_inline` returns an `InlineResult` with `status: "error"` and
+   `error.code: "PLAYBOOK_CANCELLED"`.
+
+The child still has `parent_execution_id` set exactly like the dispatched
+path, so the existing parent/child cancellation query chain works without
+changes.
+
+### Recursion-depth boundary and dispatch fallback
+
+`DEFAULT_MAX_DEPTH` is `3`. The detector blocks `inline: true` for any child
+reached at depth > `DEFAULT_MAX_DEPTH`. The `run_inline` function also
+guards at entry and returns `INLINE_DEPTH_EXCEEDED` if somehow called with
+depth > `DEFAULT_MAX_DEPTH` (defence in depth).
+
+When `enforce` mode is active but the detector declines a child (for any
+reason — wrong tool kind, depth exceeded, non-opt-in path, etc.), the agent
+executor falls back to the normal HTTP/NATS dispatch path. This is the safety
+net; no error is raised.
+
+### `enforce` mode migration guide
+
+| Stage | `NOETL_INLINE_TRIVIAL_CHILDREN` value | Effect |
+|---|---|---|
+| Baseline | `off` or unset | no detector, no inline |
+| Observation | `dry_run` | detector runs, decisions in event log, no behavior change |
+| Production | `enforce` | detector + inline runner active; non-approved children fall back to dispatch |
+
+The `dry_run` mode remains available for staged rollouts and regression
+investigation. Switch to `enforce` only after reviewing the `meta.inline_decision`
+log entries from a `dry_run` window to confirm the expected children are
+being approved.
+
+### Dispatched-vs-inline parity contract
+
+The inline runner and the dispatched path must produce the same logical
+event sequence for the same child playbook. The only permitted differences
+are:
+
+- Event timestamps (different clock readings).
+- Event ids and command ids (different allocation sequences).
+- The `meta.inlined_*` keys (present only on inline events).
+
+All other event names, step names, and payload shapes must match. The
+parity test in `tests/core/workflow/test_inline_runner_parity.py` enforces
+this.
+
 ## Logging
 
-Dry-run observability uses only `DEBUG` logging:
+Both dry-run and enforce observability use only `DEBUG` logging:
 
 ```text
-AGENT.INLINE dry-run decision entrypoint=<path> inline=<bool> mode=<mode> reasons=<list>
+AGENT.INLINE decision entrypoint=<path> inline=<bool> mode=<mode> reasons=<list>
+INLINE.RUNNER start child_execution_id=<id> parent=<id> depth=<n> steps=<n>
+INLINE.RUNNER step[n]=<name> kind=<kind> child=<id>
+INLINE.RUNNER complete child=<id> status=ok
 ```
 
 Do not add high-frequency `INFO` logs for this feature. Decision data is also
-available in the returned agent envelope when `dry_run` is enabled.
+available in the returned agent envelope when `dry_run` or `enforce` is set.
 
 ### Event-log persistence
 
@@ -143,10 +240,3 @@ it reached the event log. Same pattern as the existing
 Operators can aggregate inline decisions across a window by reading
 `result.context.meta.inline_decision` rows from `noetl.event` directly,
 or via the executions API.
-
-## Follow-up Boundary
-
-Round B may add execution behavior, but that work must preserve replay parity,
-event-log immutability, cancellation behavior, and the gateway/worker boundary
-described in the execution model. Until then, `enforce` is intentionally an
-error state.

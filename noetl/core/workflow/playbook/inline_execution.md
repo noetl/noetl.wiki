@@ -103,6 +103,47 @@ AGENT.INLINE dry-run decision entrypoint=<path> inline=<bool> mode=<mode> reason
 Do not add high-frequency `INFO` logs for this feature. Decision data is also
 available in the returned agent envelope when `dry_run` is enabled.
 
+### Event-log persistence
+
+The decision rides through the worker's event-emit path and lands in the
+event log under
+`result.context.meta.inline_decision` on the `call.done` and `step.exit`
+rows of the parent agent step. Query it via
+`GET /api/executions/{id}/events`:
+
+```jsonc
+{
+  "event_type": "call.done",
+  "node_name": "load_slot_state",
+  "result": {
+    "status": "COMPLETED",
+    "context": {
+      "framework": "noetl",
+      "entrypoint": "automation/agents/mcp/firestore",
+      "data": { /* agent envelope data */ },
+      "meta": {
+        "inline_decision": {
+          "inline": false,
+          "reasons": ["framework:ok:noetl", "..."],
+          "depth": 0,
+          "mode": "allow_list"
+        }
+      }
+    }
+  }
+}
+```
+
+`Worker._extract_control_context` in `noetl/worker/nats_worker.py` has an
+explicit carve-out for `meta.inline_decision`. Without it, the
+nested-scalars-only projection rule would strip the decision dict before
+it reached the event log. Same pattern as the existing
+`error.diagnosis` and `render.args` carve-outs.
+
+Operators can aggregate inline decisions across a window by reading
+`result.context.meta.inline_decision` rows from `noetl.event` directly,
+or via the executions API.
+
 ## Follow-up Boundary
 
 Round B may add execution behavior, but that work must preserve replay parity,

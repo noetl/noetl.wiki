@@ -108,15 +108,60 @@ payload at the server write boundary.
 
 `redact_keychain_values(data, additional_keys=None, secret_values=None)`
 accepts any nested Python structure and returns a redacted copy. It does
-not mutate the input.
+not mutate the input. `sanitize_sensitive_data(data, additional_keys=None)`
+is the write-side sibling used by the broker's event-insert path; it
+follows the same two-tier matching rule.
 
-The helper combines three checks:
+Both helpers split key matching into two tiers, then combine the result
+with value-shape and caller-supplied exact-value checks:
 
-| Check | Examples |
-|---|---|
-| Key-based | Field names containing `token`, `secret`, `api_key`, `password`, `authorization`, `keychain`, `credential`, or private-key terms. |
-| Value-shape based | Bearer headers, basic auth headers, JWT-like strings, common provider-key prefixes, private-key headers, and URLs with credential-bearing query parameters. |
-| Caller-supplied exact values | A caller can pass known secret values and the helper redacts exact or embedded matches. |
+| Tier | Trigger | Behavior |
+|---|---|---|
+| **Caller-supplied** | Key (case- and hyphen-normalized) appears in `additional_keys` passed by the caller. Producer-scrub populates this with `HEADER_CREDENTIAL_KEYS` (`authorization`, `cookie`, `x_api_key`, …) and keychain manifest namespace names. | **Blind redact** the value regardless of shape. HTTP header conventions and explicit keychain namespaces always carry credentials. |
+| **Partial-match-only** | Key partial-matches `SENSITIVE_KEYS` / `RESPONSE_SENSITIVE_KEYS` (e.g. `db_credential` contains `credential`, postgres `auth` exact-matches `auth`, `oauth_token` contains `token`) but the caller did NOT name it. | **Combined key+value check** — see below. |
+
+Value rules under the partial-match tier:
+
+- **String value** → redact only when it matches a wire-shape secret
+  pattern (`SECRET_VALUE_PATTERNS`: Bearer / Basic / JWT /
+  `sk-` / `sk-ant-` / `AIza` / `ya29` / `gh[pousr]_` / `github_pat_` /
+  `xox[baprs]-` / PEM headers / URLs with credential-bearing query
+  parameters) OR matches a caller-supplied exact `secret_values`
+  entry. Short identifier-shaped strings pass through.
+- **Nested dict / list / tuple** → blanket redact. Recursion would
+  re-encounter the same partial-match trap on every nested level.
+- **Other scalars** (`int`, `bool`, `None`) → pass through.
+
+### Credential alias passthrough
+
+The partial-match tier is deliberately conservative because NoETL
+workflows use short identifier-shaped strings as **aliases** that the
+keychain resolves to actual secrets at tool-execution time. A typical
+playbook shape:
+
+```yaml
+workload:
+  db_credential: pg_auth          # alias name, not a credential value
+workflow:
+  - step: write_user
+    tool:
+      kind: postgres
+      auth: "{{ db_credential }}" # renders to ``auth: "pg_auth"``
+```
+
+If the response sanitizer blindly redacted every value under a
+partial-matching sensitive key, both `workload.db_credential` and the
+rendered `auth` field would become `[REDACTED]`. The worker would then
+fetch `GET /api/credentials/[REDACTED]?include_data=true`, the lookup
+would 404, the postgres step would run with no DSN, and any playbook
+that routes a credential by alias would silently fail. The two-tier
+match preserves alias strings while still redacting any value that
+looks like a real secret.
+
+Operators who need to force-redact a specific value can pass it through
+`secret_values` (exact-match against the caller-supplied set). HTTP
+header keys are already covered by the caller-supplied tier via
+producer-scrub's `HEADER_CREDENTIAL_KEYS` set.
 
 The helper is idempotent: running it on an already redacted response
 leaves the response unchanged.
@@ -143,6 +188,32 @@ state, event payloads, variables, or resolved result data:
 Worker claim and execution paths still receive the runtime data they
 need. The redaction happens only on read responses intended for
 operators, UIs, CLIs, and diagnostic tooling.
+
+## Historical note: PR #617 / PR #618
+
+The two-tier match was added in May 2026 after a production failure on
+the `noetl-demo-19700101` GKE cluster. The auth0 login flow used
+`auth: "{{ db_credential }}"` to route a postgres credential by alias;
+both `_sanitize_recursive` (write side) and `_redact_response_recursive`
+(read side) were blindly redacting alias values purely because the key
+name partial-matched `credential`/`auth`. The worker then looked up
+`/api/credentials/[REDACTED]` and got a 404, the postgres step ran
+with no DSN, `create_user_session` returned no rows, and the gateway
+returned `401 Failed to create session: Database error`.
+
+PR #617 patched the write-side `_sanitize_recursive`. PR #618 patched
+the read-side `_redact_response_recursive` after Phase D retesting
+showed the bug also lived in the response path (the worker fetches
+externalized `render_context` via `/api/temp/{execution_id}/{name}`,
+which runs the response redactor).
+
+The leak surface for resolved secret values is unchanged. The producer
+scrub layer (`producer_scrub_payload` — keychain-manifest-aware) is the
+primary defence for secret leaves; `_is_response_secret_value` patterns
+catch wire-shape secrets regardless of key name; caller-supplied
+`secret_values` and `additional_keys` cover the explicit-flag cases.
+The relaxation only un-redacts short identifier-shaped strings under
+partial-match keys — the alias names the keychain pattern needs.
 
 ## Operator checklist
 

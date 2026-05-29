@@ -74,8 +74,25 @@ State transitions:
 - `noetl_batch_queue_depth`
 - `noetl_batch_first_worker_claim_latency_seconds_*`
 
+## Per-phase timings in `batch.completed.context`
+
+Every `batch.completed` event carries a sub-phase timing breakdown
+in its `context` JSONB.  Operators can attribute tail latency to a
+specific code path (state load, save_state UPDATE, event-log
+INSERT, command issuance, lock acquire, etc.) directly from SQL —
+no extra metrics exporter needed.
+
+The full field catalogue, the contextvar plumbing that fills it,
+the terminal-event fast path, the cascade event-log batching, and
+the save_state coalescing buffer are documented separately on
+[handle_event timing](handle_event_timing).
+
 ## Related
 
-- [Event Store](event_store) — where the persisted events land
-- [Recovery: Auto-Resume](recovery_autoresume) — companion durability
-  story for parent-execution restarts
+- [handle_event timing](handle_event_timing) — per-phase timing
+  fields in `batch.completed.context` + the three write-elision
+  optimisations (terminal-event fast path, cascade batching,
+  save_state coalescing).
+- [Event Store](event_store) — where the persisted events land.
+- [Recovery: Auto-Resume](recovery_autoresume) — what rebuilds the
+  projection if a save_state flush is missed.

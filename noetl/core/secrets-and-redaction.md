@@ -246,6 +246,10 @@ Safe response shape example:
 
 ## Related
 
+- [Credential Resolution Flow](credential-resolution-flow) — end-to-end
+  mechanics of how a credential reference travels from a playbook's
+  `keychain:` block to the worker's tool execution, including the
+  `$noetl_ref` placeholder shape that survives this page's scrub.
 - [Credential API](credential) — keychain storage and credential CRUD.
 - [Auth](auth) — playbook `auth:` resolution and tool credential maps.
 - [Secrets](secrets) — explicit secret-manager step support.

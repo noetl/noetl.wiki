@@ -59,6 +59,7 @@
 - [Auth](auth)
 - [Secrets](secrets)
 - [Secrets and Response Redaction](secrets-and-redaction)
+- [Credential Resolution Flow](credential-resolution-flow)
 
 **Tools (`noetl/tools/`)**
 - [Tools (dispatch)](tools)

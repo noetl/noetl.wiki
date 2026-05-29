@@ -97,6 +97,7 @@ in [`noetl/docs`](https://github.com/noetl/docs).
 | [Secrets](secrets) | [`noetl/core/secrets/`](https://github.com/noetl/noetl/tree/main/noetl/core/secrets) | `kind: secrets` adapter, `SecretManager` protocol, event-log wrapper |
 | [Credential API](credential) | [`noetl/server/api/credential/`](https://github.com/noetl/noetl/tree/main/noetl/server/api/credential) | Keychain CRUD, credential types, `POST /gcp/token` |
 | [Secrets and Response Redaction](secrets-and-redaction) | [`noetl/core/sanitize.py`](https://github.com/noetl/noetl/blob/main/noetl/core/sanitize.py) + response endpoints | Response-boundary masking for keychain values, bearer tokens, and secret-shaped payloads |
+| [Credential Resolution Flow](credential-resolution-flow) | [`noetl/core/credential_refs.py`](https://github.com/noetl/noetl/blob/main/noetl/core/credential_refs.py) + [`noetl/server/keychain_processor.py`](https://github.com/noetl/noetl/blob/main/noetl/server/keychain_processor.py) + [`noetl/worker/keychain_resolver.py`](https://github.com/noetl/noetl/blob/main/noetl/worker/keychain_resolver.py) | End-to-end lifecycle of a credential reference: playbook `keychain:` block → server processing → `$noetl_ref` placeholder → producer scrub preservation → worker scan + resolve + python injection |
 
 ### Tools (`noetl/tools/`)
 

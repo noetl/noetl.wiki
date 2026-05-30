@@ -147,9 +147,16 @@ Media types are exported as `ARROW_STREAM_MEDIA_TYPE`
 
 [`ArrowIpcSharedMemoryCache`](https://github.com/noetl/noetl/blob/main/noetl/core/storage/ipc_cache.py)
 implements the v2 distributed-runtime spec's **Tier 1.5 zero-copy
-data plane**. The data plane is **live as of v2.91.x** — producer
-and consumer wiring + graceful fallback work today; ongoing Phase 3
-work is observability and broader producer adoption.
+data plane**. The data plane is **live since v2.91.x** and Phase 3
+is **complete as of v2.92.0** (PR #587 closed the observability gap
+with 7 Prometheus counters + a `summary["ipc"]` block on the
+projector endpoint).
+
+Producer + consumer wiring + graceful fallback + per-pod
+observability all ship today. Broader producer adoption (promoting
+the `python` and `http` tools to stage their results in IPC) is an
+out-of-spec follow-up — not required by the v2 distributed-runtime
+spec audit, tracked separately if a future round needs it.
 
 ### How it works
 

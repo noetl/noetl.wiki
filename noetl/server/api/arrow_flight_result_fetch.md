@@ -26,8 +26,26 @@ endpoint — both serve the underlying `default_store` directly.
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
-| `NOETL_FLIGHT_LOCATION` | `grpc://0.0.0.0:8083` | Bind address.  Use `grpc+tls://` to enable TLS once cert wiring lands in Phase C2 (mTLS, deferred). |
+| `NOETL_FLIGHT_LOCATION` | `grpc://0.0.0.0:8083` | Bind address.  Auto-upgrades to `grpc+tls://...` when `NOETL_FLIGHT_TLS_CERT` + `NOETL_FLIGHT_TLS_KEY` are set. |
 | `NOETL_FLIGHT_DISABLED` | unset | Set to `1` / `true` to suppress the Flight thread (hosts where `pyarrow.flight` is unavailable or the port conflicts). |
+| `NOETL_FLIGHT_TLS_CERT` | unset | Path to the server's PEM-encoded TLS certificate. **Must be set together with `NOETL_FLIGHT_TLS_KEY`** — partial pair raises `ValueError` at startup so a misconfigured pod fails fast rather than silently serving plaintext. |
+| `NOETL_FLIGHT_TLS_KEY` | unset | Path to the server's PEM-encoded private key.  Same fail-fast rule as `NOETL_FLIGHT_TLS_CERT`. |
+
+### Plaintext vs TLS mode (R-2.3 Phase C2.1)
+
+The server logs `mode=tls` or `mode=plaintext` at startup so an
+operator reading `kubectl logs` can confirm which is active.
+
+- **Plaintext h2c** (both TLS env vars unset) — the kind default;
+  consumers connect with `grpc://...:8083`.  Same trust boundary as
+  the HTTP `/api/result/resolve` endpoint (cluster-internal).
+- **TLS** (both TLS env vars set) — listener wrapped in OpenSSL;
+  consumers connect with `grpc+tls://...:8083` and must trust the
+  server cert.  The wire shape inside the encrypted tunnel is
+  identical to plaintext.
+
+Client-cert validation (mTLS) and bearer-token auth ship as
+follow-ups (Phase C2.4 + C2.3 respectively); see the [Phase C2 umbrella issue](https://github.com/noetl/ai-meta/issues/33).
 
 ## Wire shape
 

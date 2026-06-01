@@ -31,19 +31,27 @@ endpoint — both serve the underlying `default_store` directly.
 | `NOETL_FLIGHT_TLS_CERT` | unset | Path to the server's PEM-encoded TLS certificate. **Must be set together with `NOETL_FLIGHT_TLS_KEY`** — partial pair raises `ValueError` at startup so a misconfigured pod fails fast rather than silently serving plaintext. |
 | `NOETL_FLIGHT_TLS_KEY` | unset | Path to the server's PEM-encoded private key.  Same fail-fast rule as `NOETL_FLIGHT_TLS_CERT`. |
 | `NOETL_FLIGHT_BEARER_TOKENS` | unset | Comma-separated set of accepted bearer tokens (R-2.3 Phase C2.3).  Unset → no auth.  Use a set rather than a single value to rotate without downtime: deploy `{v1, v2}`, rotate clients, drop v1. |
+| `NOETL_FLIGHT_CLIENT_CA` | unset | Path to a PEM-encoded **client-CA bundle** (R-2.3 Phase C2.4).  When set, the server requires + validates a client certificate on every Flight call (mutual TLS).  Requires server TLS to be active (`NOETL_FLIGHT_TLS_CERT` + `_KEY`); mTLS-without-TLS raises `ValueError` at startup. |
 
-### Plaintext vs TLS mode (R-2.3 Phase C2.1)
+### Plaintext / TLS / mTLS modes (R-2.3 Phase C2.1 + C2.4)
 
 The server logs `tls=<mode> auth=<mode>` at startup so an operator
-reading `kubectl logs` can confirm both are active.
+reading `kubectl logs` can confirm both are active.  `<tls>` is
+one of `plaintext`, `tls`, `mtls`; `<auth>` is `none` or
+`bearer(N)` (count of configured tokens).
 
-- **Plaintext h2c** (both TLS env vars unset) — the kind default;
+- **Plaintext h2c** (no TLS env vars) — the kind default;
   consumers connect with `grpc://...:8083`.  Same trust boundary as
   the HTTP `/api/result/resolve` endpoint (cluster-internal).
-- **TLS** (both TLS env vars set) — listener wrapped in OpenSSL;
-  consumers connect with `grpc+tls://...:8083` and must trust the
-  server cert.  The wire shape inside the encrypted tunnel is
-  identical to plaintext.
+- **TLS** (`NOETL_FLIGHT_TLS_CERT` + `NOETL_FLIGHT_TLS_KEY` set) —
+  listener wrapped in OpenSSL; consumers connect with
+  `grpc+tls://...:8083` and must trust the server cert.  The wire
+  shape inside the encrypted tunnel is identical to plaintext.
+- **mTLS** (`NOETL_FLIGHT_CLIENT_CA` set on top of TLS) — server
+  also requires + validates a **client** certificate chaining to
+  the configured CA bundle.  The typical externally-exposed shape.
+  mTLS-without-TLS raises `ValueError` at startup so a
+  misconfigured pod fails fast.
 
 ### Bearer-token auth (R-2.3 Phase C2.3)
 

@@ -30,11 +30,12 @@ endpoint — both serve the underlying `default_store` directly.
 | `NOETL_FLIGHT_DISABLED` | unset | Set to `1` / `true` to suppress the Flight thread (hosts where `pyarrow.flight` is unavailable or the port conflicts). |
 | `NOETL_FLIGHT_TLS_CERT` | unset | Path to the server's PEM-encoded TLS certificate. **Must be set together with `NOETL_FLIGHT_TLS_KEY`** — partial pair raises `ValueError` at startup so a misconfigured pod fails fast rather than silently serving plaintext. |
 | `NOETL_FLIGHT_TLS_KEY` | unset | Path to the server's PEM-encoded private key.  Same fail-fast rule as `NOETL_FLIGHT_TLS_CERT`. |
+| `NOETL_FLIGHT_BEARER_TOKENS` | unset | Comma-separated set of accepted bearer tokens (R-2.3 Phase C2.3).  Unset → no auth.  Use a set rather than a single value to rotate without downtime: deploy `{v1, v2}`, rotate clients, drop v1. |
 
 ### Plaintext vs TLS mode (R-2.3 Phase C2.1)
 
-The server logs `mode=tls` or `mode=plaintext` at startup so an
-operator reading `kubectl logs` can confirm which is active.
+The server logs `tls=<mode> auth=<mode>` at startup so an operator
+reading `kubectl logs` can confirm both are active.
 
 - **Plaintext h2c** (both TLS env vars unset) — the kind default;
   consumers connect with `grpc://...:8083`.  Same trust boundary as
@@ -44,8 +45,29 @@ operator reading `kubectl logs` can confirm which is active.
   server cert.  The wire shape inside the encrypted tunnel is
   identical to plaintext.
 
-Client-cert validation (mTLS) and bearer-token auth ship as
-follow-ups (Phase C2.4 + C2.3 respectively); see the [Phase C2 umbrella issue](https://github.com/noetl/ai-meta/issues/33).
+### Bearer-token auth (R-2.3 Phase C2.3)
+
+When `NOETL_FLIGHT_BEARER_TOKENS` is set, the server requires
+`Authorization: Bearer <token>` on every Flight call.  A
+`BearerTokenMiddlewareFactory` (subclass of
+`pyarrow.flight.ServerMiddlewareFactory`) validates the header
+against the configured set; mismatch raises
+`FlightUnauthenticatedError` → gRPC `UNAUTHENTICATED` on the wire.
+
+Auth is independent of TLS — `bearer-on + plaintext` is a valid
+combo for in-cluster deployments behind a separate TLS terminator;
+`bearer-on + TLS` is the typical externally-exposed shape.
+
+Per [`agents/rules/execution-model.md`][exec], the **server-side
+set of valid tokens** is policy data (env / configmap / k8s Secret);
+the **token a client sends** is a business-logic credential and
+belongs in the NoETL keychain referenced by alias from the playbook
+step.
+
+[exec]: https://github.com/noetl/ai-meta/blob/main/agents/rules/execution-model.md
+
+Client-cert validation (mTLS) ships as a follow-up
+(Phase C2.4); see the [Phase C2 umbrella issue](https://github.com/noetl/ai-meta/issues/33).
 
 ## Wire shape
 

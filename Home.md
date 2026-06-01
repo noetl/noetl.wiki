@@ -74,6 +74,7 @@ in [`noetl/docs`](https://github.com/noetl/docs).
 | [Replay](replay) | [`noetl/server/api/replay/`](https://github.com/noetl/noetl/tree/main/noetl/server/api/replay) | `GET /api/replay/state`, `ReplayCutoff`, `fold_replay_state` kernel (shared with the projector) |
 | [Frames](frames) | [`noetl/server/api/frames/`](https://github.com/noetl/noetl/tree/main/noetl/server/api/frames) | Frame claim / heartbeat / commit endpoints; lease-based row-window processing (Phase 1) |
 | [Batch Events API](batch_events_async) | [`noetl/server/api/events/`](https://github.com/noetl/noetl/tree/main/noetl/server/api/events) | Async acceptance flow for `POST /api/events/batch`, status polling, SSE stream |
+| [Arrow Flight Result Fetch](arrow_flight_result_fetch) | [`noetl/server/api/result/flight_server.py`](https://github.com/noetl/noetl/blob/main/noetl/server/api/result/flight_server.py) | Arrow IPC stream of tabular result-store reads over gRPC (`grpc://localhost:8083`) — R-2.3 Phase A |
 | [Catalog](catalog) | [`noetl/server/api/catalog/`](https://github.com/noetl/noetl/tree/main/noetl/server/api/catalog) | Versioned registry of playbooks / agents / MCP / memory / credential; AI explain + generate |
 | [Execution](execution) | [`noetl/server/api/execution/`](https://github.com/noetl/noetl/tree/main/noetl/server/api/execution) | Execution lifecycle: list / detail / events / cancel / finalize / cleanup / analyze |
 

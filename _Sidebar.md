@@ -45,6 +45,7 @@
 - [Replay](replay)
 - [Frames](frames)
 - [Batch Events API](batch_events_async)
+- [Arrow Flight Result Fetch](arrow_flight_result_fetch)
 - [Catalog](catalog)
 - [Execution](execution)
 - [Credential API](credential)

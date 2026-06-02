@@ -41,7 +41,7 @@ noetl.commands.<pool>.<execution_id>
 
 | Segment   | Consumer                          | Pool                                         | Source |
 |-----------|-----------------------------------|----------------------------------------------|--------|
-| `python`  | `noetl_worker_pool_python`        | Python `noetl-worker` (additional consumer)  | `POOL_FILTER_MAP["agent"]` |
+| `python`  | `noetl_worker_pool` (catch-all) + `noetl_worker_pool_python` | Python `noetl-worker`                        | `POOL_FILTER_MAP["agent"]`, `POOL_FILTER_MAP["task_sequence"]` |
 | `shared`  | `noetl_worker_pool_shared`        | Rust + Python both subscribe                 | `DEFAULT_POOL_SEGMENT` |
 | `system`  | `noetl_worker_pool_system`        | Rust `noetl-worker-system-pool` (privileged) | `POOL_PATH_PREFIX_MAP["system/"]` |
 
@@ -64,8 +64,23 @@ applies both keys in this order:
    against `POOL_PATH_PREFIX_MAP`.  Today the only prefix is
    `system/`.
 2. `pool_segment_for_kind(tool_kind)` — falls back to the kind
-   map.  `agent` → `python`, everything else (including unknown
-   kinds and `None`) → `shared`.
+   map.  Today's Python-only kinds:
+   - `agent` — LLM framework bridge that uses
+     `importlib.import_module` + `getattr` for dynamic dispatch.
+   - `task_sequence` — engine-level pipeline construct (see
+     [noetl/ai-meta#47](https://github.com/noetl/ai-meta/issues/47)).
+     Implemented by `noetl/worker/task_sequence_executor.py`
+     (~1.2k LoC) with pipeline-local `_prev` data threading,
+     per-task flow-control rules (continue/retry/break/jump/fail),
+     and special-case engine handling at ~11 sites in
+     `noetl/core/dsl/engine/executor/{events,commands,state,store,common}.py`
+     keyed off the synthetic `<parent>:task_sequence` step name.
+     Porting to Rust would be multi-week work with no runtime
+     benefit (each task's inner tool already dispatches through
+     the existing `_execute_tool` callback).
+
+   Everything else (including unknown kinds and `None`) →
+   `shared`.
 
 The privileged-path-wins rule is what lets system playbooks reuse
 the generic tool kinds (`tool: http`, `tool: nats`, `tool: python`)

@@ -15,6 +15,7 @@
 - [Resource Locator](resource_locator)
 - [Runtime Topology](topology)
 - [KEDA Scaler](keda)
+- [Pool Routing](pool_routing)
 - [NATS Supercluster](nats_supercluster)
 - [Retry](retry)
 - [Workflow](workflow)

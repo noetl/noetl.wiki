@@ -1,5 +1,12 @@
 # Projector
 
+> **Legacy / reference.** Production runs the Rust stack
+> ([noetl-worker](https://github.com/noetl/worker) v5.81+); projection is owned
+> by the Rust off-server state builder. The Python `python -m noetl.projector`
+> worker described here is no longer the production runtime and is retained for
+> reference. The `noetl` PyPI package (v5+) is the CLI, not this service. See
+> [ai-meta#201](https://github.com/noetl/ai-meta/issues/201).
+
 Out-of-process NATS JetStream consumer that decodes event envelopes,
 folds them into replay-state projections, and writes the result to the
 [projection store](projection_store). Runs as a StatefulSet of

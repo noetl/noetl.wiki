@@ -1,5 +1,12 @@
 # Outbox
 
+> **Legacy / reference.** Production runs the Rust stack
+> ([noetl-server](https://github.com/noetl/server) v3.58+); outbox publish is
+> owned by the server's per-shard publish path. The Python
+> `python -m noetl.outbox` publisher described here is no longer the production
+> runtime and is retained for reference. The `noetl` PyPI package (v5+) is the
+> CLI, not this service. See [ai-meta#201](https://github.com/noetl/ai-meta/issues/201).
+
 Transactional outbox: an atomically-written PostgreSQL queue that
 mirrors every event-store append to NATS at-least-once via a separate
 publisher worker. Decouples event durability from NATS availability —

@@ -6,6 +6,12 @@
 > worker described here is no longer the production runtime and is retained for
 > reference. The `noetl` PyPI package (v5+) is the CLI, not this service. See
 > [ai-meta#201](https://github.com/noetl/ai-meta/issues/201).
+>
+> **Why it is still in the tree.** It cannot simply be deleted: the DSL
+> engine `noetl/core` — which has no Rust equivalent and is under active
+> development — imports these service modules. Untangling those import
+> edges is tracked as
+> [ai-meta#207](https://github.com/noetl/ai-meta/issues/207).
 
 Out-of-process NATS JetStream consumer that decodes event envelopes,
 folds them into replay-state projections, and writes the result to the

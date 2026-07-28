@@ -1,5 +1,19 @@
 # Worker
 
+> **Legacy / reference.** Production runs the Rust stack —
+> [noetl-worker](https://github.com/noetl/worker) v5.81+ (off-server state
+> builder; since 2026-07-27 it also hosts the EHDB command-bus writer).
+> The Python `python -m noetl.worker` process described here is no longer
+> the production runtime and is retained for reference. The `noetl` PyPI
+> package (v5+) is the **CLI**, not this service. See
+> [ai-meta#201](https://github.com/noetl/ai-meta/issues/201).
+>
+> **Why it is still in the tree.** It cannot simply be deleted: the DSL
+> engine `noetl/core` — which has no Rust equivalent and is under active
+> development — imports these service modules. Untangling those import
+> edges is tracked as
+> [ai-meta#207](https://github.com/noetl/ai-meta/issues/207).
+
 The **NoETL worker** — a long-running process that subscribes to
 NATS JetStream for command notifications, fetches command details
 from the server, runs the appropriate [tool](tools), and reports

@@ -6,6 +6,12 @@
 > `python -m noetl.outbox` publisher described here is no longer the production
 > runtime and is retained for reference. The `noetl` PyPI package (v5+) is the
 > CLI, not this service. See [ai-meta#201](https://github.com/noetl/ai-meta/issues/201).
+>
+> **Why it is still in the tree.** It cannot simply be deleted: the DSL
+> engine `noetl/core` — which has no Rust equivalent and is under active
+> development — imports these service modules. Untangling those import
+> edges is tracked as
+> [ai-meta#207](https://github.com/noetl/ai-meta/issues/207).
 
 Transactional outbox: an atomically-written PostgreSQL queue that
 mirrors every event-store append to NATS at-least-once via a separate

@@ -1,5 +1,19 @@
 # Server App
 
+> **Legacy / reference.** Production runs the Rust control plane —
+> [noetl-server](https://github.com/noetl/server) v3.58+ (per-shard command
+> publish; since 2026-07-27 it publishes commands to the EHDB feed rather
+> than NATS). The FastAPI server described here is no longer the production
+> runtime and is retained for reference. The `noetl` PyPI package (v5+) is
+> the **CLI**, not this service. See
+> [ai-meta#201](https://github.com/noetl/ai-meta/issues/201).
+>
+> **Why it is still in the tree.** It cannot simply be deleted: the DSL
+> engine `noetl/core` — which has no Rust equivalent and is under active
+> development — imports these service modules. Untangling those import
+> edges is tracked as
+> [ai-meta#207](https://github.com/noetl/ai-meta/issues/207).
+
 The **FastAPI server** that hosts the NoETL HTTP API surface,
 lifecycle hooks for the runtime self-healing services, and the
 batch-events acceptor. Launched via `python -m noetl.server` or

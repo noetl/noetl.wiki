@@ -57,7 +57,7 @@ in [`noetl/docs`](https://github.com/noetl/docs).
 
 | Page | Mirrors | What it covers |
 |---|---|---|
-| [CLI](cli) | [`noetl/cli_wrapper.py`](https://github.com/noetl/noetl/blob/main/noetl/cli_wrapper.py) + [`noetl/install.py`](https://github.com/noetl/noetl/blob/main/noetl/install.py) | Python console-script wrapper around the Rust CLI binary; bundled-binary resolution chain |
+| [CLI](cli) | — (no Python wrapper ships today) | ⚠ The `cli_wrapper.py` / `install.py` console-script chain was removed in `9bf82fc4`; `pip install noetl` puts **no** `noetl` command on PATH. Install the Rust CLI from [noetl/cli](https://github.com/noetl/cli). |
 | [Server App](server_app) | [`noetl/server/__main__.py`](https://github.com/noetl/noetl/blob/main/noetl/server/__main__.py) + [`noetl/server/app.py`](https://github.com/noetl/noetl/blob/main/noetl/server/app.py) | FastAPI server: `create_app`, lifespan hooks (DB pool, command reaper, auto-resume, batch acceptor), uvicorn config, access-log filtering, `RuntimeLease` |
 | [Worker](worker) | [`noetl/worker/`](https://github.com/noetl/noetl/tree/main/noetl/worker) | Long-running NATS-driven worker: per-message handling pipeline, adaptive concurrency, runtime registry heartbeat, full module map, multi-pool sharding |
 

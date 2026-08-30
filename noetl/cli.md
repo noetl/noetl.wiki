@@ -1,143 +1,51 @@
 # CLI Wrapper
 
-The Python package `noetl` ships a thin **Python console-script
-wrapper** that locates and invokes the **maintained Rust CLI**
-([`noetl/cli`](https://github.com/noetl/cli)). The Python wrapper
-exists for two reasons: PyPI installation convenience (so
-`pip install noetl` puts `noetl` on the user's PATH) and post-install
-binary placement.
+> **Status (2026-08-30): the Python CLI wrapper does not currently exist.**
+> This page previously documented a `console_script` chain
+> (`cli_wrapper.py` → `install.py` → bundled binary). Those modules were
+> deleted in
+> [`9bf82fc4`](https://github.com/noetl/noetl/commit/9bf82fc4)
+> (*chore(retire): remove Python CLI shim modules superseded by the v5 wheel*),
+> and their replacement has not shipped yet. The old description is kept in
+> this page's history rather than left standing, because every link in it was
+> a 404 and the mechanism it described could not be run.
 
-**Source:** Python-side wrappers in the `noetl` package
-- [`cli_wrapper.py`](https://github.com/noetl/noetl/blob/main/noetl/cli_wrapper.py) — the console-script entry that delegates to the Rust binary
-- [`install.py`](https://github.com/noetl/noetl/blob/main/noetl/install.py) — post-install binary placement
-- [`main.py`](https://github.com/noetl/noetl/blob/main/noetl/main.py) — retired Python entry point (errors out with guidance)
+## What is true today
 
-Rust CLI source: [`noetl/cli`](https://github.com/noetl/cli) — separate repo.
+- The `noetl` PyPI package (currently **4.26.1**, published from
+  [`noetl/noetl`](https://github.com/noetl/noetl)) declares **no
+  `[project.scripts]`**. `pip install noetl` therefore installs the Python
+  library and **does not put a `noetl` command on PATH**.
+- The maintained CLI is the Rust one in
+  [`noetl/cli`](https://github.com/noetl/cli), which builds two binaries,
+  **`noetl`** and **`ntl`**. Install it from that repo, or through one of the
+  channels listed under *Distribution channels* below.
+- `python -m noetl.main` no longer works. The module is gone; there is no
+  deprecation shim printing guidance any more. Anything still calling it will
+  fail with `No module named noetl.main`.
 
-## Why a Python wrapper exists
+## The intended end-state, and where it stands
 
-NoETL ships as both:
+`noetl/cli` already carries a complete **maturin / PyO3** wheel configuration
+in its own `pyproject.toml` — `name = "noetl"`, `build-backend = "maturin"`,
+`bindings = "bin"` — which would publish the compiled Rust CLI directly to PyPI
+under the `noetl` name. That is the intended shape: one package, the Rust
+binary, no Python implementation behind it.
 
-- A **Python package** on PyPI (`pip install noetl`) — workers and
-  the server import from this.
-- A **Rust binary** (`noetl`) — the maintained CLI for everything
-  else (`noetl exec`, `noetl status`, `noetl k8s deploy`, …).
+It has **never been published**. No workflow in `noetl/cli` builds or uploads
+it, and its declared version is pinned at **2.5.11** while the crate itself is
+at **4.22.0**.
 
-The Python wrapper makes `pip install noetl` automatically place the
-Rust CLI on PATH without users needing a second install step. The
-binary is **bundled** in the PyPI wheel under `noetl/bin/` for the
-target platform; the wrapper finds it and `exec`s it with the user's
-arguments.
+Two consequences worth knowing before relying on any of this:
 
-## Entry-point chain
+1. The PyPI name `noetl` is currently served by the **legacy Python platform**
+   in `noetl/noetl`, not by the wrapper.
+2. Because 4.26.1 is already published, the wrapper cannot take the name at
+   2.5.11 — PyPI will not accept a version regression, and versions cannot be
+   reused. The cutover has to publish **above 4.26.1**.
 
-```
-$ noetl exec my_playbook.yaml          ← user types this
-       │
-       ▼
-console_script "noetl" → noetl.cli_wrapper:main
-       │
-       ▼
-get_noetl_binary()
-   ├─ shutil.which('noetl')         ← Docker / K8s: pre-installed binary on PATH
-   │     └─ if found, use it
-   └─ noetl/bin/noetl (bundled)     ← PyPI install: bundled per-platform binary
-       │
-       ▼
-subprocess.run([binary, *sys.argv[1:]], check=False)
-       │
-       ▼
-Rust CLI parses + dispatches
-```
-
-`pyproject.toml` registers the console script:
-
-```toml
-[project.scripts]
-noetl = "noetl.cli_wrapper:main"
-```
-
-Once `pip install noetl` runs, `which noetl` resolves to the
-console-script entry that runs through `cli_wrapper.main()`.
-
-## `cli_wrapper.get_noetl_binary()`
-
-Resolution order ([`cli_wrapper.py:14`](https://github.com/noetl/noetl/blob/main/noetl/cli_wrapper.py#L14)):
-
-1. **`shutil.which('noetl')`** — if the Rust binary is already on
-   PATH (Docker containers, K8s images, manual install from
-   [noetl/cli](https://github.com/noetl/cli) releases), use it.
-2. **Bundled binary** — fall back to `<package_dir>/bin/noetl`
-   (or `noetl.exe` on Windows) shipped in the PyPI wheel.
-3. **Not found** — print a helpful message and exit `1`.
-
-The "binary not bundled for this platform" case fires when:
-
-- A user pips the source distribution (no platform wheel matched).
-- A wheel for the target platform isn't published yet.
-- Someone built the package from source without the Rust toolchain.
-
-The error message points users to the Rust CLI release page.
-
-## `cli_wrapper.main()` — actual entry
-
-```python
-def main():
-    binary_path = get_noetl_binary()
-    try:
-        result = subprocess.run(
-            [str(binary_path)] + sys.argv[1:],
-            check=False,
-        )
-        sys.exit(result.returncode)
-    except KeyboardInterrupt:
-        sys.exit(130)                  # standard Ctrl+C exit code
-    except Exception as e:
-        print(f"Error executing noetl binary: {e}", file=sys.stderr)
-        sys.exit(1)
-```
-
-The wrapper is intentionally **transparent**:
-- Every argument from `sys.argv` is forwarded verbatim.
-- Exit code is propagated as-is from the Rust binary.
-- Ctrl+C produces exit code 130 (Unix convention).
-- No argument parsing on the Python side — the Rust CLI owns the
-  full command vocabulary.
-
-## `install.py` — post-install binary placement
-
-[`install.py`](https://github.com/noetl/noetl/blob/main/noetl/install.py)
-is run via `python -m noetl.install --install-binary` after pip
-install (for tooling that wants the binary explicitly placed in the
-venv's `bin/` directory):
-
-1. Find the bundled binary at `<package>/bin/noetl`.
-2. Detect the venv's bin dir (`sys.prefix/bin` for venvs,
-   `sys.prefix/Scripts` on Windows).
-3. Copy the binary there with `shutil.copy2`.
-4. Set the executable bit (`chmod +x`) on Unix-like systems.
-
-Most users **don't need to run this** — the console-script wrapper
-finds the bundled binary in-package and `exec`s it without copying.
-The explicit installer is for environments that need the binary on
-PATH as a real file (Docker layers, distribution packages).
-
-## `main.py` — retired entry point
-
-```python
-def main():
-    """Exit with guidance for the maintained Rust CLI."""
-    warnings.warn("This Python command entry point is retired...", DeprecationWarning, stacklevel=2)
-    print("ERROR: this Python command entry point is retired.", file=sys.stderr)
-    print("Install the maintained Rust NoETL CLI from https://github.com/noetl/cli.", file=sys.stderr)
-    sys.exit(1)
-```
-
-[`main.py`](https://github.com/noetl/noetl/blob/main/noetl/main.py)
-is the **retired** Python CLI that lived before the Rust CLI took
-over. It's kept as a deprecated entry point — anyone with stale
-docs or scripts that call `python -m noetl.main` gets a clear
-redirect.
+Until that handover happens, install the CLI from
+[`noetl/cli`](https://github.com/noetl/cli) directly.
 
 ## Distribution channels
 

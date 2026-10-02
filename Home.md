@@ -1,8 +1,35 @@
 # NoETL Wiki
 
-Operator and developer reference for the NoETL platform. Pages mirror
-the code package layout in [`noetl/noetl`](https://github.com/noetl/noetl/tree/main/noetl)
-so a topic can be found by walking the same tree as the source.
+Operator and developer reference for the NoETL platform.
+
+> ⚠⚠ **`noetl/noetl` is now a thin wrapper around the Rust `noetl` CLI.** The Python
+> package tree these pages were written against — `noetl/{core,server,worker,tools,
+> outbox,projector}` — **no longer exists.** It was retired in
+> [noetl/ai-meta#201](https://github.com/noetl/ai-meta/issues/201), and the residue
+> (77 Python files) was removed under
+> [noetl/ai-meta#382](https://github.com/noetl/ai-meta/issues/382) /
+> [noetl/noetl#701](https://github.com/noetl/noetl/pull/701).
+>
+> What the repository holds now:
+>
+> | path | what |
+> | :-- | :-- |
+> | `packaging/pypi/` | the wrapper — maturin/PyO3 build of the Rust CLI, published as the PyPI `noetl` package (`noetl`, `ntl`; no runtime dependencies) |
+> | `noetl/database/ddl/postgres/schema_ddl.sql` | the platform DDL. **SQL, not Python** — `noetl/` holds nothing else, and CI enforces that |
+> | `tests/database/` | the guard on that DDL contract |
+>
+> **Read these pages as history, not as a map of the current tree.** The living
+> references are the per-component wikis:
+> [server](https://github.com/noetl/server/wiki) ·
+> [worker](https://github.com/noetl/worker/wiki) ·
+> [tools](https://github.com/noetl/tools/wiki) ·
+> [cli](https://github.com/noetl/cli/wiki) ·
+> [gateway](https://github.com/noetl/gateway/wiki).
+> The DDL contract itself is live and is described by the schema file above.
+
+Historically, pages mirrored the code package layout in
+[`noetl/noetl`](https://github.com/noetl/noetl/tree/main/noetl) so a topic could be
+found by walking the same tree as the source.
 
 The published user-facing docs live at **https://noetl.dev**. This wiki
 is the internal-style reference: deeper detail on internal contracts,

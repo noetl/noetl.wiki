@@ -101,7 +101,7 @@ are present into a plain dict with the keys preserved in
 coarse-to-fine order. Segments that aren't set are omitted
 entirely from the URN (not emitted as empty pairs).
 
-See [topology](runtime/topology) for the worker-identity wrapper
+See [topology](topology) for the worker-identity wrapper
 that builds these URNs from the runtime environment.
 
 ## NATS subject derivation
@@ -180,7 +180,7 @@ without emitting empty `region/` or `zone/` segments.
 
 ## Related
 
-- [Runtime Topology](runtime/topology) — worker identity wrapper
+- [Runtime Topology](topology) — worker identity wrapper
   that builds URNs from the runtime environment, plus locality-
   distance helpers.
 - [Frames](frames) — frame events carry worker locator + placement

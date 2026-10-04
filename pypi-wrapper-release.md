@@ -52,6 +52,54 @@ already exist   0
 together with PyPI's own version list captured **before** tagging — the version
 has to be absent then and present after.
 
+### This is now gated, not just documented
+
+`packaging/pypi/ci/verify_release.py` runs as the `verify-release` job, which both
+`publish` and the disabled `publish-oidc` depend on. It refuses a release when:
+
+| | check |
+| :-- | :-- |
+| 1 | `dist/` does not parse to exactly one version, or has no wheel, or no sdist |
+| 2 | `pyproject.toml` and `Cargo.toml` disagree (a half-bump) |
+| 3 | either file disagrees with the version in the built filenames |
+| 4 | on a tag — the tag's version is not that version |
+| 5 | on a tag — **every** file is already on PyPI, so the upload would be a no-op |
+
+Check 5 is the one that needed PyPI's own state. **A tag↔version comparison alone
+cannot catch a re-tag**, because then the tag and the artifact agree perfectly; the
+only thing that distinguishes "releasing 5.1.1" from "re-releasing 5.1.1" is
+whether PyPI already has it.
+
+A *partial* overlap is reported and allowed, so retrying after a half-finished
+upload still completes — that is what `--skip-existing` is legitimately for.
+
+Run it yourself before tagging:
+
+```bash
+python packaging/pypi/ci/verify_release.py --self-test
+python packaging/pypi/ci/verify_release.py --dist dist --tag pypi-v<version> --require-new
+```
+
+`--self-test` runs 10 controls and fails if any does not produce its documented
+outcome. It runs in CI on every PR and tag, because a check that has never produced
+a failure is indistinguishable from one that cannot.
+
+### ⚠ Counting twine's upload lines needs the escape codes stripped
+
+The publish job also counts upload lines as a backstop. Do not anchor the match:
+
+```
+Uploading noetl-5.1.1-cp39-abi3-macosx_11_0_arm64.whl
+^[[?25hUploading noetl-5.1.1-cp39-abi3-manylinux_2_17_aarch64...
+^[[?25hUploading noetl-5.1.1-cp39-abi3-manylinux_2_17_x86_64...
+^[[?25hUploading noetl-5.1.1.tar.gz
+```
+
+twine writes a progress bar, so three of those four lines begin with an `ESC[?25h`
+cursor-show sequence. `grep -c '^Uploading'` reads **1 of 4** on the real log, and
+would read 0 — failing a good release — if the sequence ever preceded the first
+line too.
+
 ## Verify the artifact, not the repository
 
 A clean `Cargo.lock` in git is not a claim about the wheel. `pypi.yml` builds

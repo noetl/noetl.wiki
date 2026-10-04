@@ -97,15 +97,30 @@ Two practical notes on running the RustSec scan by hand:
 - **Scan the previous release's lock first as a positive control.** A low number
   from an instrument never shown able to produce a high one is not a measurement.
 
-### Current deferrals
+### Current deferrals — accepted waits, not release blockers
 
-- **`quick-xml` ×2 (DoS)** — patched at `>= 0.41.0`, reachable only through
-  `object_store` 0.14. That upgrade pulls `aws-lc-rs` in beside the existing
-  `ring`, leaving rustls with two registered `CryptoProvider`s and no default;
-  five TLS tests fail at **runtime**, not compile time. Choosing a provider
-  changes which crypto implementation ships in the wheel, so it is a decision
-  rather than a bump.
-- **`rsa` (RUSTSEC-2023-0071, Marvin)** — `patched = []`. No fixed release exists.
+Tracked at [noetl/ai-meta#406](https://github.com/noetl/ai-meta/issues/406). **Do not
+hold a release on these.** Their causes are different and it matters which is which:
+
+- **`quick-xml` ×2 (DoS)** — **not waiting on upstream.** The patch exists at
+  `>= 0.41.0`, reachable only through `object_store` 0.14. That upgrade pulls
+  `aws-lc-rs` in beside the existing `ring`, leaving rustls with two registered
+  `CryptoProvider`s and no default; five TLS tests fail at **runtime**, not
+  compile time. What is missing is a decision about **which crypto implementation
+  ships in the wheel** — install a process-wide default, or drop one backend.
+  That is a real change to the artifact and wants its own measurement.
+
+  Exposure meanwhile: DoS on untrusted XML input, and NoETL parses XML only in
+  `object_store`'s GCS/S3 response handling, against responses from Google and
+  AWS.
+- **`rsa` (RUSTSEC-2023-0071, Marvin)** — **genuinely upstream.** `patched = []`;
+  no fixed release exists and the upstream mitigation would be a rewrite of the
+  decryption path. Timing sidechannel, transitive dependency. Nothing to do but
+  wait.
+
+So a scan of a current published lock reads **3**, and 3 is the expected number
+until one of the two causes above changes. A release is not "clean at 0" — it is
+clean at 3 with those three named.
 
 ## Choosing a version
 

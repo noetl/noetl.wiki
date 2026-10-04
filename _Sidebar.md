@@ -1,6 +1,7 @@
 **[Home](Home)**
 
 **Entry points**
+- [PyPI wrapper + release](pypi-wrapper-release)
 - [CLI](cli)
 - [Server App](server_app)
 - [Worker](worker)

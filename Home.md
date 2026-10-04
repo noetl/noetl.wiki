@@ -18,7 +18,13 @@ Operator and developer reference for the NoETL platform.
 > | `noetl/database/ddl/postgres/schema_ddl.sql` | the platform DDL. **SQL, not Python** — `noetl/` holds nothing else, and CI enforces that |
 > | `tests/database/` | the guard on that DDL contract |
 >
-> **Read these pages as history, not as a map of the current tree.** The living
+>
+> The wrapper and its release path have their own page:
+> **[The PyPI wrapper and its release path](pypi-wrapper-release)** — the two
+> `pyproject.toml` files, why a green publish job proves nothing, and how a
+> shipped artifact is actually verified.
+>
+> **Read the rest of these pages as history, not as a map of the current tree.** The living
 > references are the per-component wikis:
 > [server](https://github.com/noetl/server/wiki) ·
 > [worker](https://github.com/noetl/worker/wiki) ·
